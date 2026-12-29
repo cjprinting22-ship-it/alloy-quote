@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlloyQuote - Metal Reseller Quoting Software</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for crisp industrial icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Print styles for generating clean PDF/paper quotes */
+        @page {
+            size: letter portrait;
+            margin: 0.5in;
+        }
+        @media print {
+            html,
+            body {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+                color: black !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                overflow: visible !important;
+            }
+            /* Multi-page print layout fitted to Letter portrait width */
+            main,
+            main > div.grid,
+            main > div.grid > div {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .overflow-x-auto {
+                overflow: visible !important;
+            }
+            table {
+                width: 100% !important;
+                page-break-inside: auto;
+                break-inside: auto;
+            }
+            thead {
+                display: table-header-group;
+            }
+            tfoot {
+                display: table-footer-group;
+            }
+            tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+                page-break-after: auto;
+            }
+            .print-keep-together {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white shadow-md no-print">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500 text-slate-900 p-2 rounded-lg font-bold">
+                    <i class="fa-solid fa-layer-group text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight leading-none">AlloyQuote</h1>
+                    <p class="text-xs text-slate-400">Metal Reseller Quoting Suite</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="headerSettingsBtn" onclick="toggleSettingsPanel()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-gear"></i>
+                    <span class="hidden sm:inline">Settings</span>
+                </button>
+                <button onclick="resetQuote()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span class="hidden sm:inline">New Quote</span>
+                </button>
+                <button onclick="printQuote()" class="text-xs sm:text-sm bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-4 py-2 rounded-lg transition flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Print / PDF</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+
+        <!-- TOP BAR: Customer & Quote Metadata (Hidden when printing) -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 no-print">
+            <h2 class="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="fa-regular fa-building text-amber-500"></i> Quote Details
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="relative">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Customer / Company</label>
+                    <div class="relative">
+                        <input type="text" id="custSearchInput" autocomplete="off"
+                            onfocus="openCustomerDropdown()"
+                            oninput="filterCustomerDropdown()"
+                            placeholder="Search or enter customer..."
+                            class="w-full rounded-lg border border-slate-300 pl-3 pr-8 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                    <div id="custDropdownList" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100">
+                        <!-- Populated dynamically -->
+                    </div>
+                    <input type="hidden" id="custName">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Quote # <span class="text-[10px] text-slate-400">(Auto)</span></label>
+                    <input type="text" id="quoteNum" readonly class="w-full rounded-lg border border-slate-200 bg-slate-100 text-slate-600 font-mono px-3 py-2 text-sm cursor-not-allowed focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Contact Email / Phone</label>
+                    <input type="text" id="custContact" oninput="syncMetadata()" placeholder="orders@apexfab.com" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 items-stretch">
+
+            <!-- LEFT COLUMN: Builder / Calculator (Hidden when printing) -->
+            <div class="flex flex-col min-w-0 no-print">
+
+                <!-- Metal Item Builder Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col">
+                    <!-- Product Category Tabs -->
+                    <div id="productTabs" class="grid grid-cols-3 border-b border-slate-200 bg-slate-50">
+                        <button id="tabSheet" onclick="setProductType('sheet')" class="py-3.5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition border-b-2 border-amber-500 text-slate-900 bg-white">
+                            <i class="fa-solid fa-square text-amber-500"></i> <span>Sheet / Plate</span>
+                        </button>
+                        <button id="tabTube" onclick="setProductType('tube')" class="py-3.5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+                            <i class="fa-solid fa-circle-notch"></i> <span>Tube / Pipe</span>
+                        </button>
+                        <button id="tabLabour" onclick="setProductType('labour')" class="py-3.5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+                            <i class="fa-solid fa-wrench"></i> <span>Labour</span>
+                        </button>
+                    </div>
+
+                    <!-- CALCULATOR PANEL (Sheet / Tube / Labour) -->
+                    <div id="calculatorPanel" class="p-5 space-y-4">
+                        <!-- Material Selection -->
+                        <div id="materialRow" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Material Grade</label>
+                                <select id="material" onchange="onMaterialChange()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <!-- Populated dynamically from materials data -->
+                                </select>
+                            </div>
+                            <div id="tubeShapeContainer" class="hidden">
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Tube Profile</label>
+                                <select id="tubeShape" onchange="toggleTubeFields(); calculateLive();" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <option value="round">Round Tube / Pipe</option>
+                                    <option value="square">Square Tube</option>
+                                    <option value="rect">Rectangular Tube</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- SHEET FIELDS -->
+                        <div id="sheetFields" class="space-y-4">
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="relative">
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">Thickness (in)</label>
+                                    <div class="relative">
+                                        <input type="text" id="sheetThick" autocomplete="off" value="0.25"
+                                            onfocus="openSheetThickDropdown()"
+                                            oninput="filterSheetThickDropdown(); calculateLive();"
+                                            placeholder="Search or enter..."
+                                            class="w-full rounded-lg border border-slate-300 pl-3 pr-7 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                                        <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    </div>
+                                    <div id="sheetThickDropdownList" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100">
+                                        <!-- Populated dynamically from Settings > Sheet Th. -->
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">Width (in)</label>
+                                    <input type="number" id="sheetWidth" step="0.1" value="48" min="0.1" oninput="calculateLive()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">Length (in)</label>
+                                    <input type="number" id="sheetLength" step="0.1" value="96" min="0.1" oninput="calculateLive()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TUBE FIELDS -->
+                        <div id="tubeFields" class="space-y-4 hidden">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div class="sm:col-span-2 relative">
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">Standard Tubing Size</label>
+                                    <div class="relative">
+                                        <input type="text" id="tubeSizeSearchInput" autocomplete="off"
+                                            onfocus="openTubeSizeDropdown()"
+                                            oninput="filterTubeSizeDropdown()"
+                                            placeholder="Search tubing size..."
+                                            class="w-full rounded-lg border border-slate-300 pl-3 pr-8 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    </div>
+                                    <div id="tubeSizeDropdownList" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100">
+                                        <!-- Populated dynamically -->
+                                    </div>
+                                    <input type="hidden" id="tubeSizeSelect" value="0">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">Length (ft)</label>
+                                    <input type="number" id="tubeLengthFt" step="0.1" value="20" min="0.1" oninput="calculateLive()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pricing & Quantity -->
+                        <div id="materialPricingRow" class="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Qty</label>
+                                <input type="number" id="itemQty" value="1" min="1" step="1" oninput="calculateLive()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Cost ($/lb)</label>
+                                <input type="number" id="costPerLb" value="1.00" min="0" step="0.01" oninput="onCostPerLbInput()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <div id="costPerFtContainer" class="hidden col-span-2 sm:col-span-1">
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Cost ($/ft)</label>
+                                <input type="number" id="costPerFt" value="0.00" min="0" step="0.01" oninput="onCostPerFtInput()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <!-- Hidden markup controlled via Settings -->
+                            <input type="hidden" id="markupPct" value="35">
+                        </div>
+
+                        <!-- LABOUR FIELDS (3rd Tab) -->
+                        <div id="labourFields" class="space-y-4 hidden">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Labour Description</label>
+                                <input type="text" id="labourDesc" placeholder="e.g., Cutting, Welding, Drilling..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">Hours</label>
+                                    <input type="number" id="labourHours" value="1" min="0.25" step="0.25" oninput="calculateLive()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">Employee Initials</label>
+                                    <input type="text" id="labourInitials" maxlength="6" placeholder="e.g., JD" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </div>
+                            <!-- Hidden hourly rate controlled via Settings > General (Shop Rate) -->
+                            <input type="hidden" id="labourRateInput" value="95.00">
+                            <span id="labourRateHint" class="hidden"></span>
+                        </div>
+
+                        <!-- Live Calculation Preview Banner -->
+                        <div class="bg-slate-900 text-white rounded-xl p-4 grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <span class="block text-[10px] uppercase tracking-wider text-slate-400">Est. Weight</span>
+                                <span id="liveWeight" class="text-sm sm:text-base font-bold text-slate-100">0.0 lbs</span>
+                            </div>
+                            <div class="border-x border-slate-700">
+                                <span class="block text-[10px] uppercase tracking-wider text-slate-400">Your Cost</span>
+                                <span id="liveCost" class="text-sm sm:text-base font-bold text-slate-300">$0.00</span>
+                            </div>
+                            <div>
+                                <span class="block text-[10px] uppercase tracking-wider text-amber-400">Sell Price</span>
+                                <span id="liveSell" class="text-sm sm:text-base font-bold text-amber-400">$0.00</span>
+                            </div>
+                        </div>
+
+                        <button onclick="addLineItem()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-plus text-amber-400"></i>
+                            <span>Add Item to Quote</span>
+                        </button>
+                    </div>
+
+                    <!-- SETTINGS PANEL -->
+                    <div id="settingsPanel" class="p-5 space-y-4 hidden">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-gear text-amber-500"></i> Settings
+                            </h3>
+                            <button onclick="setProductType(currentType)" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
+                                <i class="fa-solid fa-arrow-left mr-1"></i> Back to Calculator
+                            </button>
+                        </div>
+
+                        <!-- Settings Sub-Navigation Tabs -->
+                        <div class="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[10px] sm:text-[11px] font-semibold">
+                            <button id="setTabGeneral" onclick="setSettingsTab('general')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-sliders text-amber-500"></i> <span class="hidden sm:inline">General</span>
+                            </button>
+                            <button id="setTabMaterials" onclick="setSettingsTab('materials')" class="py-2 rounded-lg text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-layer-group"></i> <span class="hidden sm:inline">Materials</span>
+                            </button>
+                            <button id="setTabSheetSizes" onclick="setSettingsTab('sheets')" class="py-2 rounded-lg text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-square"></i> <span class="hidden sm:inline">Sheet Th.</span>
+                            </button>
+                            <button id="setTabTubing" onclick="setSettingsTab('tubing')" class="py-2 rounded-lg text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-circle-notch"></i> <span class="hidden sm:inline">Tubing Sizes</span>
+                            </button>
+                            <button id="setTabCustomers" onclick="setSettingsTab('customers')" class="py-2 rounded-lg text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-users"></i> <span class="hidden sm:inline">Customers</span>
+                            </button>
+                        </div>
+
+                        <!-- TAB 1: General Settings -->
+                        <div id="settingsSectionGeneral" class="space-y-4">
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Company Branding (Quote Header)</label>
+                                <div class="grid grid-cols-1 gap-2.5">
+                                    <input type="text" id="companyNameInput" value="ArcRite Welding" oninput="updateCompanyInfo()" placeholder="Company Name" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="text" id="companyTaglineInput" value="Metal Fabrication Shop" oninput="updateCompanyInfo()" placeholder="Tagline or Services" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="text" id="companyContactInput" value="www.arcritewelding.com • (204) 556-2000" oninput="updateCompanyInfo()" placeholder="Email • Phone Number" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Default Markup (%)</label>
+                                <div class="flex items-center gap-3">
+                                    <input type="number" id="defaultMarkupInput" value="35" min="0" step="1" onchange="updateDefaultMarkup()" class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <button onclick="updateDefaultMarkup()" class="text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900 px-3.5 py-2 rounded-lg transition">Apply & Save</button>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-2">Applied automatically to all material costs in the calculator.</p>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Shop Rate ($/hr)</label>
+                                <div class="flex items-center gap-3">
+                                    <input type="number" id="shopRateInput" value="95" min="0" step="1" onchange="updateShopRate()" class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <button onclick="updateShopRate()" class="text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900 px-3.5 py-2 rounded-lg transition">Apply & Save</button>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-2">Hourly rate multiplied by Labour (Hours) on each line item.</p>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: Manage Materials -->
+                        <div id="settingsSectionMaterials" class="hidden space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Materials</span>
+                                <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px]">
+                                    <button id="setMatSheetBtn" onclick="setSettingsMatTab('sheet')" class="px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition">Sheet / Plate</button>
+                                    <button id="setMatTubeBtn" onclick="setSettingsMatTab('tube')" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700 transition">Tube / Pipe</button>
+                                </div>
+                            </div>
+
+                            <!-- Editable Material List -->
+                            <div id="settingsMaterialList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                                <!-- Dynamic material rows injected here -->
+                            </div>
+
+                            <!-- Add New Material Form -->
+                            <div class="pt-3 border-t border-slate-200">
+                                <span class="block text-xs font-semibold text-slate-600 mb-2">Add New Material</span>
+                                <div class="grid grid-cols-12 gap-2">
+                                    <input type="text" id="newMatName" placeholder="Material Name (e.g. Aluminum 6061)" class="col-span-6 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="number" id="newMatDensity" placeholder="Density (lb/in³)" step="0.0001" min="0.001" class="col-span-4 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <button onclick="addNewMaterial()" class="col-span-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg py-1.5 transition">
+                                        <i class="fa-solid fa-plus"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2.5: Manage Sheet Thickness Presets -->
+                        <div id="settingsSectionSheetSizes" class="hidden space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sheet Thickness Presets</span>
+                            </div>
+
+                            <!-- Editable Sheet Thickness List -->
+                            <div id="settingsSheetSizeList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                                <!-- Dynamic sheet thickness rows injected here -->
+                            </div>
+
+                            <!-- Add New Sheet Thickness Form -->
+                            <div class="pt-3 border-t border-slate-200">
+                                <span class="block text-xs font-semibold text-slate-600 mb-2">Add New Thickness</span>
+                                <div class="grid grid-cols-12 gap-2">
+                                    <input type="text" id="newSheetLabel" placeholder="Label (e.g. 1/4&quot; Plate)" class="col-span-4 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="number" id="newSheetThick" placeholder="Thick (in)" step="0.001" min="0.001" class="col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="number" id="newSheetCost" placeholder="$/lb" step="0.01" min="0" class="col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <button onclick="addNewSheetSize()" class="col-span-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg py-1.5 transition">
+                                        <i class="fa-solid fa-plus"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: Manage Tubing Sizes -->
+                        <div id="settingsSectionTubing" class="hidden space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tubing Sizes</span>
+                                <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px]">
+                                    <button id="setTubeRoundBtn" onclick="setSettingsTubeTab('round')" class="px-2 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition">Round</button>
+                                    <button id="setTubeSquareBtn" onclick="setSettingsTubeTab('square')" class="px-2 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700 transition">Square</button>
+                                    <button id="setTubeRectBtn" onclick="setSettingsTubeTab('rect')" class="px-2 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700 transition">Rect</button>
+                                </div>
+                            </div>
+
+                            <!-- Editable Tubing Size List -->
+                            <div id="settingsTubeSizeList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                                <!-- Dynamic tubing rows injected here -->
+                            </div>
+
+                            <!-- Add New Tubing Size Form -->
+                            <div class="pt-3 border-t border-slate-200">
+                                <span class="block text-xs font-semibold text-slate-600 mb-2">Add New Tubing Size</span>
+                                <div class="grid grid-cols-12 gap-2">
+                                    <input type="text" id="newTubeLabel" placeholder="Label (e.g. 2×2×1/4)" class="col-span-12 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="number" id="newTubeD1" placeholder="OD / W (in)" step="0.001" min="0.01" class="col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="number" id="newTubeD2" placeholder="H (in)" step="0.001" min="0" class="col-span-2 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 hidden">
+                                    <input type="number" id="newTubeWall" placeholder="Wall (in)" step="0.001" min="0.001" class="col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="number" id="newTubeCost" placeholder="$/lb" step="0.01" min="0" class="col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <button onclick="addNewTubeSize()" class="col-span-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg py-1.5 transition">
+                                        <i class="fa-solid fa-plus"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 4: Saved Customers -->
+                        <div id="settingsSectionCustomers" class="hidden space-y-3">
+                            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Saved Customers</span>
+                            <div id="settingsCustomerList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                                <!-- Dynamic customer rows injected here -->
+                            </div>
+                            <div class="pt-3 border-t border-slate-200">
+                                <span class="block text-xs font-semibold text-slate-600 mb-2">Add Customer</span>
+                                <div class="grid grid-cols-12 gap-2">
+                                    <input type="text" id="newCustName" placeholder="Company / Name" class="col-span-12 sm:col-span-5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="text" id="newCustContact" placeholder="Email or Phone" class="col-span-9 sm:col-span-5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <button onclick="addNewCustomer()" class="col-span-3 sm:col-span-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg py-1.5 transition">
+                                        <i class="fa-solid fa-plus"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Printable Quote Preview -->
+            <div class="flex flex-col min-w-0">
+                <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden print-card flex-1 flex flex-col">
+                    <!-- Top Accent Bar -->
+                    <div class="h-1.5 bg-gradient-to-r from-slate-900 via-slate-800 to-amber-500"></div>
+                    <div class="p-4 sm:p-5">
+                    <!-- Quote Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-200">
+                        <div>
+                            <div class="flex items-center gap-2.5 text-slate-900 font-bold text-2xl tracking-tight">
+                                <div class="w-9 h-9 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center shadow-sm">
+                                    <i class="fa-solid fa-layer-group text-base"></i>
+                                </div>
+                                <div>
+                                    <span id="dispCompanyName" class="block leading-none">ArcRite Welding</span>
+                                    <span id="dispCompanyTagline" class="block text-[11px] font-medium text-slate-500 mt-1">Metal Fabrication Shop</span>
+                                </div>
+                            </div>
+                            <p id="dispCompanyContact" class="text-xs text-slate-400 mt-2">www.arcritewelding.com • (204) 556-2000</p>
+                        </div>
+                        <div class="sm:text-right">
+                            <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded mb-2">Quotation</span>
+                            <div class="text-sm space-y-0.5">
+                                <p class="font-semibold text-slate-900">Quote #: <span id="dispQuoteNum" class="font-mono text-slate-700">QT-1001</span></p>
+                                <p class="text-slate-500 text-xs">Issued: <span id="dispDate" class="text-slate-700 font-medium"></span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Info -->
+                    <div class="py-4 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm bg-slate-50/70 -mx-4 sm:-mx-5 px-4 sm:px-5">
+                        <div class="sm:col-span-2">
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-1">Prepared For</span>
+                            <p id="dispCustName" class="font-semibold text-slate-900 text-base">Valued Customer</p>
+                            <p id="dispCustContact" class="text-xs text-slate-500 mt-0.5"></p>
+                        </div>
+                        <div class="sm:text-right">
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-1">Total Est. Weight</span>
+                            <p id="dispTotalWeight" class="font-bold text-slate-900 text-base font-mono">0.0 lbs</p>
+                        </div>
+                    </div>
+
+                    <!-- Line Items Table -->
+                    <div class="overflow-x-auto my-6">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b-2 border-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                    <th class="py-3 pr-2">Description</th>
+                                    <th class="py-3 px-2 text-center">Qty</th>
+                                    <th class="py-3 px-2 text-right">Est. Wt</th>
+                                    <th class="py-3 px-2 text-right">Unit Price</th>
+                                    <th class="py-3 pl-2 text-right">Total</th>
+                                    <th class="py-3 pl-2 text-center no-print w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="quoteTableBody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Dynamic rows injected here -->
+                                <tr id="emptyState">
+                                    <td colspan="6" class="py-10 text-center text-slate-400">
+                                        <i class="fa-solid fa-boxes-stacked text-2xl mb-2 block opacity-40"></i>
+                                        No items added yet. Use the calculator on the left to add sheets or tubing.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Totals & Summary -->
+                    <div class="border-t-2 border-slate-900 pt-4 mt-auto print-keep-together">
+                        <div class="flex flex-col sm:flex-row justify-between gap-4">
+                            <!-- Notes / Tax Controls -->
+                            <div class="space-y-2 max-w-xs no-print">
+                                <div class="flex items-center gap-2">
+                                    <label class="text-xs font-medium text-slate-500">Tax Rate (%):</label>
+                                    <input type="number" id="taxRate" value="12" min="0" max="100" step="0.1" oninput="renderQuoteTable()" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </div>
+
+                            <!-- Totals Box -->
+                            <div class="w-full sm:w-64 space-y-1.5 text-sm ml-auto">
+                                <div class="flex justify-between text-slate-600">
+                                    <span>Subtotal</span>
+                                    <span id="sumSubtotal" class="font-mono font-medium">$0.00</span>
+                                </div>
+                                <div class="flex justify-between text-slate-600">
+                                    <span>Tax (<span id="sumTaxPct">12</span>%)</span>
+                                    <span id="sumTax" class="font-mono font-medium">$0.00</span>
+                                </div>
+                                <div class="flex justify-between text-base font-bold text-slate-900 border-t border-slate-200 pt-2">
+                                    <span>Total</span>
+                                    <span id="sumTotal" class="font-mono">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 no-print flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-amber-400"></i>
+        <span id="toastMsg">Saved</span>
+    </div>
+
+    <script>
+        let currentType = 'sheet';
+        let isSettingsOpen = false;
+        let activeSettingsCat = 'sheet';
+        let activeSettingsTubeProfile = 'round';
+
+        // Standard sheet / plate preset thicknesses (from Gauge & Plate charts)
+        let standardSheetSizes = [
+            // Gauge (Sheet)
+            { label: `7 ga (.179")`, thick: 0.179, cost: 1.00 },
+            { label: `8 ga (.164")`, thick: 0.164, cost: 1.00 },
+            { label: `9 ga (.149")`, thick: 0.149, cost: 1.00 },
+            { label: `10 ga (.134")`, thick: 0.134, cost: 1.00 },
+            { label: `11 ga (.119")`, thick: 0.119, cost: 1.00 },
+            { label: `12 ga (.104")`, thick: 0.104, cost: 1.00 },
+            { label: `13 ga (.089")`, thick: 0.089, cost: 1.00 },
+            { label: `14 ga (.074")`, thick: 0.074, cost: 1.00 },
+            { label: `15 ga (.067")`, thick: 0.067, cost: 1.00 },
+            { label: `16 ga (.059")`, thick: 0.059, cost: 1.00 },
+            { label: `17 ga (.053")`, thick: 0.053, cost: 1.00 },
+            { label: `18 ga (.048")`, thick: 0.048, cost: 1.00 },
+            { label: `19 ga (.041")`, thick: 0.041, cost: 1.00 },
+            { label: `20 ga (.036")`, thick: 0.036, cost: 1.00 },
+            { label: `21 ga (.033")`, thick: 0.033, cost: 1.00 },
+            { label: `22 ga (.030")`, thick: 0.030, cost: 1.00 },
+            { label: `23 ga (.027")`, thick: 0.027, cost: 1.00 },
+            { label: `24 ga (.024")`, thick: 0.024, cost: 1.00 },
+            { label: `25 ga (.021")`, thick: 0.021, cost: 1.00 },
+            { label: `26 ga (.018")`, thick: 0.018, cost: 1.00 },
+            { label: `27 ga (.016")`, thick: 0.016, cost: 1.00 },
+            { label: `28 ga (.015")`, thick: 0.015, cost: 1.00 },
+            { label: `29 ga (.014")`, thick: 0.014, cost: 1.00 },
+            { label: `30 ga (.012")`, thick: 0.012, cost: 1.00 },
+            // Plate
+            { label: `1/8" Plate`, thick: 0.125, cost: 1.00 },
+            { label: `4mm Plate`, thick: 0.157, cost: 1.00 },
+            { label: `3/16" Plate`, thick: 0.188, cost: 1.00 },
+            { label: `1/4" Plate`, thick: 0.250, cost: 1.00 },
+            { label: `5/16" Plate`, thick: 0.313, cost: 1.00 },
+            { label: `3/8" Plate`, thick: 0.375, cost: 1.00 },
+            { label: `7/16" Plate`, thick: 0.438, cost: 1.00 },
+            { label: `1/2" Plate`, thick: 0.500, cost: 1.00 },
+            { label: `5/8" Plate`, thick: 0.625, cost: 1.00 },
+            { label: `3/4" Plate`, thick: 0.750, cost: 1.00 },
+            { label: `7/8" Plate`, thick: 0.875, cost: 1.00 },
+            { label: `1" Plate`, thick: 1.00, cost: 1.00 },
+            { label: `1 1/8" Plate`, thick: 1.125, cost: 1.00 },
+            { label: `1 1/4" Plate`, thick: 1.25, cost: 1.00 },
+            { label: `1 3/8" Plate`, thick: 1.375, cost: 1.00 },
+            { label: `1 1/2" Plate`, thick: 1.50, cost: 1.00 },
+            { label: `1 5/8" Plate`, thick: 1.625, cost: 1.00 },
+            { label: `1 3/4" Plate`, thick: 1.75, cost: 1.00 },
+            { label: `2" Plate`, thick: 2.00, cost: 1.00 },
+            { label: `2 1/4" Plate`, thick: 2.25, cost: 1.00 },
+            { label: `2 1/2" Plate`, thick: 2.50, cost: 1.00 },
+            { label: `2 3/4" Plate`, thick: 2.75, cost: 1.00 },
+            { label: `3" Plate`, thick: 3.00, cost: 1.00 },
+            { label: `3 1/4" Plate`, thick: 3.25, cost: 1.00 },
+            { label: `3 1/2" Plate`, thick: 3.50, cost: 1.00 },
+            { label: `3 3/4" Plate`, thick: 3.75, cost: 1.00 },
+            { label: `4" Plate`, thick: 4.00, cost: 1.00 },
+            { label: `4 1/4" Plate`, thick: 4.25, cost: 1.00 },
+            { label: `4 1/2" Plate`, thick: 4.50, cost: 1.00 },
+            { label: `4 3/4" Plate`, thick: 4.75, cost: 1.00 },
+            { label: `5" Plate`, thick: 5.00, cost: 1.00 },
+            { label: `5 1/4" Plate`, thick: 5.25, cost: 1.00 },
+            { label: `5 1/2" Plate`, thick: 5.50, cost: 1.00 },
+            { label: `5 3/4" Plate`, thick: 5.75, cost: 1.00 },
+            { label: `6" Plate`, thick: 6.00, cost: 1.00 },
+            { label: `6 1/4" Plate`, thick: 6.25, cost: 1.00 },
+            { label: `6 1/2" Plate`, thick: 6.50, cost: 1.00 },
+            { label: `6 3/4" Plate`, thick: 6.75, cost: 1.00 },
+            { label: `7" Plate`, thick: 7.00, cost: 1.00 },
+            { label: `8" Plate`, thick: 8.00, cost: 1.00 },
+            { label: `9" Plate`, thick: 9.00, cost: 1.00 },
+            { label: `10" Plate`, thick: 10.0, cost: 1.00 }
+        ];
+
+        // Sort sheet thicknesses from thinnest to thickest
+        function sortSheetSizes() {
+            standardSheetSizes.sort((a, b) => a.thick - b.thick);
+        }
+        sortSheetSizes();
+
+        // Editable Material Catalog separated by Sheet / Plate and Tube / Pipe
+        const defaultMaterialList = () => ([
+            { name: 'Carbon Steel (A36 / 1018)', density: 0.2836 },
+            { name: 'Stainless Steel', density: 0.289 },
+            { name: 'Aluminum', density: 0.0975 },
+            { name: 'Copper C110', density: 0.323 },
+            { name: 'Brass C360', density: 0.307 }
+        ]);
+
+        let materials = {
+            sheet: defaultMaterialList(),
+            tube: defaultMaterialList()
+        };
+
+        // Standard tubing sizes separated by profile (Round, Square, Rectangular)
+        let standardTubeSizes = {
+            round: [
+                { label: '1.05" × (.100")', d1: 1.05, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '1.05" × (.125")', d1: 1.05, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '1.315" × (.100")', d1: 1.315, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '1.315" × (.125")', d1: 1.315, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '1.66" × (.100")', d1: 1.66, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '1.66" × (.125")', d1: 1.66, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '1.90" × (.100")', d1: 1.90, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '1.90" × (.125")', d1: 1.90, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '1.90" × (.188")', d1: 1.90, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '2.375" × (.100")', d1: 2.375, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '2.375" × (.125")', d1: 2.375, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '2.375" × (.188")', d1: 2.375, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '2.375" × (.250")', d1: 2.375, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '2.875" × (.125")', d1: 2.875, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '2.875" × (.188")', d1: 2.875, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '2.875" × (.250")', d1: 2.875, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '3.00" × (.125")', d1: 3.00, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '3.00" × (.188")', d1: 3.00, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '3.00" × (.250")', d1: 3.00, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '3.50" × (.188")', d1: 3.50, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '3.50" × (.250")', d1: 3.50, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '3.50" × (.313")', d1: 3.50, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '4.00" × (.125")', d1: 4.00, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '4.00" × (.188")', d1: 4.00, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '4.00" × (.250")', d1: 4.00, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '4.00" × (.313")', d1: 4.00, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '4.00" × (.375")', d1: 4.00, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '4.50" × (.125")', d1: 4.50, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '4.50" × (.188")', d1: 4.50, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '4.50" × (.250")', d1: 4.50, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '4.50" × (.313")', d1: 4.50, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '4.50" × (.375")', d1: 4.50, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '5.00" × (.125")', d1: 5.00, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '5.00" × (.188")', d1: 5.00, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '5.00" × (.250")', d1: 5.00, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '5.00" × (.313")', d1: 5.00, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '5.00" × (.375")', d1: 5.00, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '5.562" × (.188")', d1: 5.562, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '5.562" × (.250")', d1: 5.562, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '5.562" × (.313")', d1: 5.562, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '6.00" × (.125")', d1: 6.00, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '6.00" × (.188")', d1: 6.00, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '6.00" × (.250")', d1: 6.00, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '6.00" × (.313")', d1: 6.00, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '6.00" × (.375")', d1: 6.00, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '6.625" × (.188")', d1: 6.625, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '6.625" × (.250")', d1: 6.625, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '6.625" × (.313")', d1: 6.625, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '6.625" × (.375")', d1: 6.625, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '8.625" × (.188")', d1: 8.625, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '8.625" × (.250")', d1: 8.625, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '8.625" × (.313")', d1: 8.625, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '8.625" × (.375")', d1: 8.625, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '8.625" × (.438")', d1: 8.625, d2: 0, wall: 0.438, cost: 1.00 },
+                { label: '8.625" × (.500")', d1: 8.625, d2: 0, wall: 0.500, cost: 1.00 }
+            ],
+            square: [
+                { label: '1" × 1" × (.100")', d1: 1, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '1" × 1" × (.125")', d1: 1, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '1 1/4" × 1 1/4" × (.100")', d1: 1.25, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '1 1/4" × 1 1/4" × (.125")', d1: 1.25, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '1 1/2" × 1 1/2" × (.100")', d1: 1.5, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '1 1/2" × 1 1/2" × (.125")', d1: 1.5, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '1 1/2" × 1 1/2" × (.188")', d1: 1.5, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '1 3/4" × 1 3/4" × (.100")', d1: 1.75, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '1 3/4" × 1 3/4" × (.125")', d1: 1.75, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '2" × 2" × (.083")', d1: 2, d2: 0, wall: 0.083, cost: 1.00 },
+                { label: '2" × 2" × (.100")', d1: 2, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '2" × 2" × (.125")', d1: 2, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '2" × 2" × (.188")', d1: 2, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '2" × 2" × (.250")', d1: 2, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '2 1/4" × 2 1/4" × (.100")', d1: 2.25, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '2 1/4" × 2 1/4" × (.125")', d1: 2.25, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '2 1/4" × 2 1/4" × (.188")', d1: 2.25, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '2 1/4" × 2 1/4" × (.250")', d1: 2.25, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '2 1/2" × 2 1/2" × (.100")', d1: 2.5, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '2 1/2" × 2 1/2" × (.125")', d1: 2.5, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '2 1/2" × 2 1/2" × (.188")', d1: 2.5, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '2 1/2" × 2 1/2" × (.215") FR', d1: 2.5, d2: 0, wall: 0.215, cost: 1.00 },
+                { label: '2 1/2" × 2 1/2" × (.238") FR', d1: 2.5, d2: 0, wall: 0.238, cost: 1.00 },
+                { label: '2 1/2" × 2 1/2" × (.250")', d1: 2.5, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '3" × 3" × (.100")', d1: 3, d2: 0, wall: 0.100, cost: 1.00 },
+                { label: '3" × 3" × (.125")', d1: 3, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '3" × 3" × (.188")', d1: 3, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '3" × 3" × (.250")', d1: 3, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '3" × 3" × (.313")', d1: 3, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '3" × 3" × (.375")', d1: 3, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '3 1/2" × 3 1/2" × (.125")', d1: 3.5, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '3 1/2" × 3 1/2" × (.188")', d1: 3.5, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '3 1/2" × 3 1/2" × (.250")', d1: 3.5, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '3 1/2" × 3 1/2" × (.313")', d1: 3.5, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '3 1/2" × 3 1/2" × (.375")', d1: 3.5, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '4" × 4" × (.125")', d1: 4, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '4" × 4" × (.188")', d1: 4, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '4" × 4" × (.250")', d1: 4, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '4" × 4" × (.313")', d1: 4, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '4" × 4" × (.375")', d1: 4, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '4" × 4" × (.500")', d1: 4, d2: 0, wall: 0.500, cost: 1.00 },
+                { label: '5" × 5" × (.125")', d1: 5, d2: 0, wall: 0.125, cost: 1.00 },
+                { label: '5" × 5" × (.188")', d1: 5, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '5" × 5" × (.250")', d1: 5, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '5" × 5" × (.313")', d1: 5, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '5" × 5" × (.375")', d1: 5, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '5" × 5" × (.500")', d1: 5, d2: 0, wall: 0.500, cost: 1.00 },
+                { label: '6" × 6" × (.188")', d1: 6, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '6" × 6" × (.250")', d1: 6, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '6" × 6" × (.313")', d1: 6, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '6" × 6" × (.375")', d1: 6, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '6" × 6" × (.500")', d1: 6, d2: 0, wall: 0.500, cost: 1.00 },
+                { label: '7" × 7" × (.188")', d1: 7, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '7" × 7" × (.250")', d1: 7, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '7" × 7" × (.313")', d1: 7, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '7" × 7" × (.375")', d1: 7, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '7" × 7" × (.500")', d1: 7, d2: 0, wall: 0.500, cost: 1.00 },
+                { label: '8" × 8" × (.188")', d1: 8, d2: 0, wall: 0.188, cost: 1.00 },
+                { label: '8" × 8" × (.250")', d1: 8, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '8" × 8" × (.313")', d1: 8, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '8" × 8" × (.375")', d1: 8, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '8" × 8" × (.500")', d1: 8, d2: 0, wall: 0.500, cost: 1.00 },
+                { label: '10" × 10" × (.250")', d1: 10, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '10" × 10" × (.313")', d1: 10, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '10" × 10" × (.375")', d1: 10, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '10" × 10" × (.500")', d1: 10, d2: 0, wall: 0.500, cost: 1.00 },
+                { label: '12" × 12" × (.250")', d1: 12, d2: 0, wall: 0.250, cost: 1.00 },
+                { label: '12" × 12" × (.313")', d1: 12, d2: 0, wall: 0.313, cost: 1.00 },
+                { label: '12" × 12" × (.375")', d1: 12, d2: 0, wall: 0.375, cost: 1.00 },
+                { label: '12" × 12" × (.500")', d1: 12, d2: 0, wall: 0.500, cost: 1.00 }
+            ],
+            rect: [
+                { label: '2" × 1" × (.100")', d1: 2, d2: 1, wall: 0.100, cost: 1.00 },
+                { label: '2" × 1" × (.125")', d1: 2, d2: 1, wall: 0.125, cost: 1.00 },
+                { label: '2" × 1" × (.188")', d1: 2, d2: 1, wall: 0.188, cost: 1.00 },
+                { label: '2 1/2" × 1 1/2" × (.100")', d1: 2.5, d2: 1.5, wall: 0.100, cost: 1.00 },
+                { label: '2 1/2" × 1 1/2" × (.125")', d1: 2.5, d2: 1.5, wall: 0.125, cost: 1.00 },
+                { label: '2 1/2" × 1 1/2" × (.188")', d1: 2.5, d2: 1.5, wall: 0.188, cost: 1.00 },
+                { label: '3" × 1" × (.100")', d1: 3, d2: 1, wall: 0.100, cost: 1.00 },
+                { label: '3" × 1" × (.125")', d1: 3, d2: 1, wall: 0.125, cost: 1.00 },
+                { label: '3" × 1" × (.188")', d1: 3, d2: 1, wall: 0.188, cost: 1.00 },
+                { label: '3" × 1 1/2" × (.100")', d1: 3, d2: 1.5, wall: 0.100, cost: 1.00 },
+                { label: '3" × 1 1/2" × (.125")', d1: 3, d2: 1.5, wall: 0.125, cost: 1.00 },
+                { label: '3" × 1 1/2" × (.188")', d1: 3, d2: 1.5, wall: 0.188, cost: 1.00 },
+                { label: '3" × 2" × (.100")', d1: 3, d2: 2, wall: 0.100, cost: 1.00 },
+                { label: '3" × 2" × (.125")', d1: 3, d2: 2, wall: 0.125, cost: 1.00 },
+                { label: '3" × 2" × (.188")', d1: 3, d2: 2, wall: 0.188, cost: 1.00 },
+                { label: '3" × 2" × (.250")', d1: 3, d2: 2, wall: 0.250, cost: 1.00 },
+                { label: '3" × 2" × (.313")', d1: 3, d2: 2, wall: 0.313, cost: 1.00 },
+                { label: '3 1/2" × 2 1/2" × (.125")', d1: 3.5, d2: 2.5, wall: 0.125, cost: 1.00 },
+                { label: '3 1/2" × 2 1/2" × (.188")', d1: 3.5, d2: 2.5, wall: 0.188, cost: 1.00 },
+                { label: '3 1/2" × 2 1/2" × (.250")', d1: 3.5, d2: 2.5, wall: 0.250, cost: 1.00 },
+                { label: '3 1/2" × 2 1/2" × (.313")', d1: 3.5, d2: 2.5, wall: 0.313, cost: 1.00 },
+                { label: '4" × 2" × (.125")', d1: 4, d2: 2, wall: 0.125, cost: 1.00 },
+                { label: '4" × 2" × (.188")', d1: 4, d2: 2, wall: 0.188, cost: 1.00 },
+                { label: '4" × 2" × (.250")', d1: 4, d2: 2, wall: 0.250, cost: 1.00 },
+                { label: '4" × 2" × (.313")', d1: 4, d2: 2, wall: 0.313, cost: 1.00 },
+                { label: '4" × 3" × (.125")', d1: 4, d2: 3, wall: 0.125, cost: 1.00 },
+                { label: '4" × 3" × (.188")', d1: 4, d2: 3, wall: 0.188, cost: 1.00 },
+                { label: '4" × 3" × (.250")', d1: 4, d2: 3, wall: 0.250, cost: 1.00 },
+                { label: '4" × 3" × (.313")', d1: 4, d2: 3, wall: 0.313, cost: 1.00 },
+                { label: '4" × 3" × (.375")', d1: 4, d2: 3, wall: 0.375, cost: 1.00 },
+                { label: '5" × 2" × (.125")', d1: 5, d2: 2, wall: 0.125, cost: 1.00 },
+                { label: '5" × 2" × (.188")', d1: 5, d2: 2, wall: 0.188, cost: 1.00 },
+                { label: '5" × 2" × (.250")', d1: 5, d2: 2, wall: 0.250, cost: 1.00 },
+                { label: '5" × 2" × (.313")', d1: 5, d2: 2, wall: 0.313, cost: 1.00 },
+                { label: '5" × 2" × (.375")', d1: 5, d2: 2, wall: 0.375, cost: 1.00 },
+                { label: '5" × 3" × (.125")', d1: 5, d2: 3, wall: 0.125, cost: 1.00 },
+                { label: '5" × 3" × (.188")', d1: 5, d2: 3, wall: 0.188, cost: 1.00 },
+                { label: '5" × 3" × (.250")', d1: 5, d2: 3, wall: 0.250, cost: 1.00 },
+                { label: '5" × 3" × (.313")', d1: 5, d2: 3, wall: 0.313, cost: 1.00 },
+                { label: '5" × 3" × (.375")', d1: 5, d2: 3, wall: 0.375, cost: 1.00 },
+                { label: '5" × 4" × (.125")', d1: 5, d2: 4, wall: 0.125, cost: 1.00 },
+                { label: '5" × 4" × (.188")', d1: 5, d2: 4, wall: 0.188, cost: 1.00 },
+                { label: '5" × 4" × (.250")', d1: 5, d2: 4, wall: 0.250, cost: 1.00 },
+                { label: '5" × 4" × (.313")', d1: 5, d2: 4, wall: 0.313, cost: 1.00 },
+                { label: '5" × 4" × (.375")', d1: 5, d2: 4, wall: 0.375, cost: 1.00 },
+                { label: '6" × 2" × (.125")', d1: 6, d2: 2, wall: 0.125, cost: 1.00 },
+                { label: '6" × 2" × (.188")', d1: 6, d2: 2, wall: 0.188, cost: 1.00 },
+                { label: '6" × 2" × (.250")', d1: 6, d2: 2, wall: 0.250, cost: 1.00 },
+                { label: '6" × 2" × (.313")', d1: 6, d2: 2, wall: 0.313, cost: 1.00 },
+                { label: '6" × 2" × (.375")', d1: 6, d2: 2, wall: 0.375, cost: 1.00 },
+                { label: '6" × 3" × (.125")', d1: 6, d2: 3, wall: 0.125, cost: 1.00 },
+                { label: '6" × 3" × (.188")', d1: 6, d2: 3, wall: 0.188, cost: 1.00 },
+                { label: '6" × 3" × (.250")', d1: 6, d2: 3, wall: 0.250, cost: 1.00 },
+                { label: '6" × 3" × (.313")', d1: 6, d2: 3, wall: 0.313, cost: 1.00 },
+                { label: '6" × 3" × (.375")', d1: 6, d2: 3, wall: 0.375, cost: 1.00 },
+                { label: '6" × 4" × (.188")', d1: 6, d2: 4, wall: 0.188, cost: 1.00 },
+                { label: '6" × 4" × (.250")', d1: 6, d2: 4, wall: 0.250, cost: 1.00 },
+                { label: '6" × 4" × (.313")', d1: 6, d2: 4, wall: 0.313, cost: 1.00 },
+                { label: '6" × 4" × (.375")', d1: 6, d2: 4, wall: 0.375, cost: 1.00 },
+                { label: '6" × 4" × (.500")', d1: 6, d2: 4, wall: 0.500, cost: 1.00 },
+                { label: '7" × 3" × (.188")', d1: 7, d2: 3, wall: 0.188, cost: 1.00 },
+                { label: '7" × 3" × (.250")', d1: 7, d2: 3, wall: 0.250, cost: 1.00 },
+                { label: '7" × 3" × (.313")', d1: 7, d2: 3, wall: 0.313, cost: 1.00 },
+                { label: '7" × 3" × (.375")', d1: 7, d2: 3, wall: 0.375, cost: 1.00 },
+                { label: '7" × 4" × (.188")', d1: 7, d2: 4, wall: 0.188, cost: 1.00 },
+                { label: '7" × 4" × (.250")', d1: 7, d2: 4, wall: 0.250, cost: 1.00 },
+                { label: '7" × 4" × (.313")', d1: 7, d2: 4, wall: 0.313, cost: 1.00 },
+                { label: '7" × 4" × (.375")', d1: 7, d2: 4, wall: 0.375, cost: 1.00 },
+                { label: '7" × 5" × (.188")', d1: 7, d2: 5, wall: 0.188, cost: 1.00 },
+                { label: '7" × 5" × (.250")', d1: 7, d2: 5, wall: 0.250, cost: 1.00 },
+                { label: '7" × 5" × (.313")', d1: 7, d2: 5, wall: 0.313, cost: 1.00 },
+                { label: '7" × 5" × (.375")', d1: 7, d2: 5, wall: 0.375, cost: 1.00 },
+                { label: '7" × 5" × (.500")', d1: 7, d2: 5, wall: 0.500, cost: 1.00 },
+                { label: '8" × 2" × (.188")', d1: 8, d2: 2, wall: 0.188, cost: 1.00 },
+                { label: '8" × 2" × (.250")', d1: 8, d2: 2, wall: 0.250, cost: 1.00 },
+                { label: '8" × 2" × (.313")', d1: 8, d2: 2, wall: 0.313, cost: 1.00 },
+                { label: '8" × 2" × (.375")', d1: 8, d2: 2, wall: 0.375, cost: 1.00 },
+                { label: '8" × 3" × (.188")', d1: 8, d2: 3, wall: 0.188, cost: 1.00 },
+                { label: '8" × 3" × (.250")', d1: 8, d2: 3, wall: 0.250, cost: 1.00 },
+                { label: '8" × 3" × (.313")', d1: 8, d2: 3, wall: 0.313, cost: 1.00 },
+                { label: '8" × 3" × (.375")', d1: 8, d2: 3, wall: 0.375, cost: 1.00 },
+                { label: '8" × 4" × (.188")', d1: 8, d2: 4, wall: 0.188, cost: 1.00 },
+                { label: '8" × 4" × (.250")', d1: 8, d2: 4, wall: 0.250, cost: 1.00 },
+                { label: '8" × 4" × (.313")', d1: 8, d2: 4, wall: 0.313, cost: 1.00 },
+                { label: '8" × 4" × (.375")', d1: 8, d2: 4, wall: 0.375, cost: 1.00 },
+                { label: '8" × 4" × (.500")', d1: 8, d2: 4, wall: 0.500, cost: 1.00 },
+                { label: '8" × 6" × (.188")', d1: 8, d2: 6, wall: 0.188, cost: 1.00 },
+                { label: '8" × 6" × (.250")', d1: 8, d2: 6, wall: 0.250, cost: 1.00 },
+                { label: '8" × 6" × (.313")', d1: 8, d2: 6, wall: 0.313, cost: 1.00 },
+                { label: '8" × 6" × (.375")', d1: 8, d2: 6, wall: 0.375, cost: 1.00 },
+                { label: '8" × 6" × (.500")', d1: 8, d2: 6, wall: 0.500, cost: 1.00 },
+                { label: '9" × 5" × (.188")', d1: 9, d2: 5, wall: 0.188, cost: 1.00 },
+                { label: '9" × 5" × (.250")', d1: 9, d2: 5, wall: 0.250, cost: 1.00 },
+                { label: '9" × 5" × (.313")', d1: 9, d2: 5, wall: 0.313, cost: 1.00 },
+                { label: '9" × 5" × (.375")', d1: 9, d2: 5, wall: 0.375, cost: 1.00 },
+                { label: '9" × 5" × (.500")', d1: 9, d2: 5, wall: 0.500, cost: 1.00 },
+                { label: '9" × 7" × (.188")', d1: 9, d2: 7, wall: 0.188, cost: 1.00 },
+                { label: '9" × 7" × (.250")', d1: 9, d2: 7, wall: 0.250, cost: 1.00 },
+                { label: '9" × 7" × (.313")', d1: 9, d2: 7, wall: 0.313, cost: 1.00 },
+                { label: '9" × 7" × (.375")', d1: 9, d2: 7, wall: 0.375, cost: 1.00 },
+                { label: '9" × 7" × (.500")', d1: 9, d2: 7, wall: 0.500, cost: 1.00 },
+                { label: '10" × 4" × (.188")', d1: 10, d2: 4, wall: 0.188, cost: 1.00 },
+                { label: '10" × 4" × (.250")', d1: 10, d2: 4, wall: 0.250, cost: 1.00 },
+                { label: '10" × 4" × (.313")', d1: 10, d2: 4, wall: 0.313, cost: 1.00 },
+                { label: '10" × 4" × (.375")', d1: 10, d2: 4, wall: 0.375, cost: 1.00 },
+                { label: '10" × 4" × (.500")', d1: 10, d2: 4, wall: 0.500, cost: 1.00 },
+                { label: '10" × 6" × (.188")', d1: 10, d2: 6, wall: 0.188, cost: 1.00 },
+                { label: '10" × 6" × (.250")', d1: 10, d2: 6, wall: 0.250, cost: 1.00 },
+                { label: '10" × 6" × (.313")', d1: 10, d2: 6, wall: 0.313, cost: 1.00 },
+                { label: '10" × 6" × (.375")', d1: 10, d2: 6, wall: 0.375, cost: 1.00 },
+                { label: '10" × 6" × (.500")', d1: 10, d2: 6, wall: 0.500, cost: 1.00 },
+                { label: '12" × 8" × (.250")', d1: 12, d2: 8, wall: 0.250, cost: 1.00 },
+                { label: '12" × 8" × (.313")', d1: 12, d2: 8, wall: 0.313, cost: 1.00 },
+                { label: '12" × 8" × (.375")', d1: 12, d2: 8, wall: 0.375, cost: 1.00 },
+                { label: '12" × 8" × (.500")', d1: 12, d2: 8, wall: 0.500, cost: 1.00 },
+                { label: '14" × 6" × (.250")', d1: 14, d2: 6, wall: 0.250, cost: 1.00 },
+                { label: '14" × 6" × (.313")', d1: 14, d2: 6, wall: 0.313, cost: 1.00 },
+                { label: '14" × 6" × (.375")', d1: 14, d2: 6, wall: 0.375, cost: 1.00 },
+                { label: '14" × 6" × (.500")', d1: 14, d2: 6, wall: 0.500, cost: 1.00 },
+                { label: '14" × 10" × (.250")', d1: 14, d2: 10, wall: 0.250, cost: 1.00 },
+                { label: '14" × 10" × (.313")', d1: 14, d2: 10, wall: 0.313, cost: 1.00 },
+                { label: '14" × 10" × (.375")', d1: 14, d2: 10, wall: 0.375, cost: 1.00 },
+                { label: '14" × 10" × (.500")', d1: 14, d2: 10, wall: 0.500, cost: 1.00 }
+            ]
+        };
+
+        let customers = [];
+
+        let quoteItems = [];
+        let defaultMarkup = 35;
+        let shopRate = 95;
+        let quoteCounter = 1001;
+
+        window.onload = function () {
+            document.getElementById('quoteNum').value = 'QT-' + quoteCounter;
+            document.getElementById('dispQuoteNum').textContent = 'QT-' + quoteCounter;
+            document.getElementById('dispDate').textContent = new Date().toLocaleDateString();
+
+            document.getElementById('defaultMarkupInput').value = defaultMarkup;
+            document.getElementById('markupPct').value = defaultMarkup;
+            document.getElementById('shopRateInput').value = shopRate;
+            document.getElementById('labourRateInput').value = shopRate.toFixed(2);
+            document.getElementById('labourRateHint').textContent = `(@ ${formatMoney(shopRate)}/hr)`;
+
+            populateMaterialDropdown();
+            renderSheetPresetButtons();
+            toggleTubeFields();
+            populateCustomerDropdown();
+            syncMetadata();
+            calculateLive();
+            renderQuoteTable();
+        };
+
+        // Switch between sub-tabs inside Settings
+        function setSettingsTab(tab) {
+            const sections = {
+                general: 'settingsSectionGeneral',
+                materials: 'settingsSectionMaterials',
+                sheets: 'settingsSectionSheetSizes',
+                tubing: 'settingsSectionTubing',
+                customers: 'settingsSectionCustomers'
+            };
+            const tabs = {
+                general: 'setTabGeneral',
+                materials: 'setTabMaterials',
+                sheets: 'setTabSheetSizes',
+                tubing: 'setTabTubing',
+                customers: 'setTabCustomers'
+            };
+            Object.keys(sections).forEach(key => {
+                const sec = document.getElementById(sections[key]);
+                const btn = document.getElementById(tabs[key]);
+                if (sec) sec.classList.toggle('hidden', key !== tab);
+                if (btn) {
+                    btn.className = key === tab
+                        ? 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1'
+                        : 'py-2 rounded-lg text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1';
+                }
+            });
+        }
+
+        // Populate searchable sheet thickness dropdown
+        function renderSheetPresetButtons(filter = '') {
+            const listEl = document.getElementById('sheetThickDropdownList');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+
+            const query = String(filter).trim().toLowerCase();
+            const matches = standardSheetSizes.filter(s =>
+                s.label.toLowerCase().includes(query) ||
+                String(s.thick).includes(query)
+            );
+
+            if (matches.length === 0) {
+                listEl.innerHTML = `<div class="px-3 py-2 text-xs text-slate-400">No matching thicknesses. You can type a custom value.</div>`;
+                return;
+            }
+
+            matches.forEach(s => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-3 py-2 hover:bg-amber-50 transition flex items-center justify-between gap-2 text-xs sm:text-sm';
+                btn.onclick = () => selectSheetThick(s.thick, s.cost);
+                btn.innerHTML = `
+                    <span class="font-medium text-slate-800">${s.label}</span>
+                    <span class="text-[11px] text-slate-400 font-mono">${formatMoney(s.cost || 0)}/lb</span>
+                `;
+                listEl.appendChild(btn);
+            });
+        }
+
+        function openSheetThickDropdown() {
+            renderSheetPresetButtons('');
+            document.getElementById('sheetThickDropdownList').classList.remove('hidden');
+        }
+
+        function filterSheetThickDropdown() {
+            const val = document.getElementById('sheetThick').value;
+            renderSheetPresetButtons(val);
+            document.getElementById('sheetThickDropdownList').classList.remove('hidden');
+        }
+
+        function selectSheetThick(thick, cost) {
+            document.getElementById('sheetThick').value = thick;
+            if (cost !== undefined && !isNaN(cost)) {
+                document.getElementById('costPerLb').value = parseFloat(cost).toFixed(2);
+            }
+            document.getElementById('sheetThickDropdownList').classList.add('hidden');
+            calculateLive();
+        }
+
+        // Toggle between Sheet, Tube, Labour, and Settings views
+        function setProductType(type) {
+            const tabSheet = document.getElementById('tabSheet');
+            const tabTube = document.getElementById('tabTube');
+            const tabLabour = document.getElementById('tabLabour');
+            const productTabs = document.getElementById('productTabs');
+            const headerSettingsBtn = document.getElementById('headerSettingsBtn');
+            const calcPanel = document.getElementById('calculatorPanel');
+            const settingsPanel = document.getElementById('settingsPanel');
+            const materialRow = document.getElementById('materialRow');
+            const materialPricingRow = document.getElementById('materialPricingRow');
+            const sheetFields = document.getElementById('sheetFields');
+            const tubeFields = document.getElementById('tubeFields');
+            const labourFields = document.getElementById('labourFields');
+            const tubeShapeContainer = document.getElementById('tubeShapeContainer');
+
+            const activeCls = 'py-3.5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition border-b-2 border-amber-500 text-slate-900 bg-white';
+            const inactiveCls = 'py-3.5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+
+            if (type === 'settings') {
+                isSettingsOpen = true;
+                productTabs.classList.add('hidden');
+                calcPanel.classList.add('hidden');
+                settingsPanel.classList.remove('hidden');
+                headerSettingsBtn.className = 'text-xs sm:text-sm bg-amber-500 text-slate-900 font-semibold px-3 py-2 rounded-lg transition flex items-center gap-2 border border-amber-400';
+                renderSettingsMaterials();
+                renderSettingsSheetSizes();
+                renderSettingsTubeSizes();
+                renderSettingsCustomers();
+                return;
+            }
+
+            isSettingsOpen = false;
+            currentType = type;
+            productTabs.classList.remove('hidden');
+            calcPanel.classList.remove('hidden');
+            settingsPanel.classList.add('hidden');
+            headerSettingsBtn.className = 'text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg transition flex items-center gap-2 border border-slate-700';
+
+            tabSheet.className = inactiveCls;
+            tabTube.className = inactiveCls;
+            tabLabour.className = inactiveCls;
+
+            if (type === 'sheet') {
+                tabSheet.className = activeCls;
+                materialRow.classList.remove('hidden');
+                materialPricingRow.classList.remove('hidden');
+                sheetFields.classList.remove('hidden');
+                tubeFields.classList.add('hidden');
+                labourFields.classList.add('hidden');
+                tubeShapeContainer.classList.add('hidden');
+                document.getElementById('costPerFtContainer').classList.add('hidden');
+                populateMaterialDropdown();
+            } else if (type === 'tube') {
+                tabTube.className = activeCls;
+                materialRow.classList.remove('hidden');
+                materialPricingRow.classList.remove('hidden');
+                sheetFields.classList.add('hidden');
+                tubeFields.classList.remove('hidden');
+                labourFields.classList.add('hidden');
+                tubeShapeContainer.classList.remove('hidden');
+                document.getElementById('costPerFtContainer').classList.remove('hidden');
+                toggleTubeFields();
+                populateMaterialDropdown();
+            } else if (type === 'labour') {
+                tabLabour.className = activeCls;
+                materialRow.classList.add('hidden');
+                materialPricingRow.classList.add('hidden');
+                sheetFields.classList.add('hidden');
+                tubeFields.classList.add('hidden');
+                labourFields.classList.remove('hidden');
+                tubeShapeContainer.classList.add('hidden');
+                document.getElementById('costPerFtContainer').classList.add('hidden');
+            }
+
+            calculateLive();
+        }
+
+        // Render editable sheet thickness rows inside Settings > Sheet Th.
+        function renderSettingsSheetSizes() {
+            const container = document.getElementById('settingsSheetSizeList');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (standardSheetSizes.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No sheet thicknesses added yet. Add one below.</p>`;
+                return;
+            }
+
+            standardSheetSizes.forEach((s, idx) => {
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-lg border border-slate-200';
+                row.innerHTML = `
+                    <input type="text" value="${s.label}" onchange="editSheetSize(${idx}, 'label', this.value)" title="Label" class="col-span-5 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <input type="number" step="0.001" min="0.001" value="${s.thick}" onchange="editSheetSize(${idx}, 'thick', this.value)" title="Thickness (in)" class="col-span-3 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <input type="number" step="0.01" min="0" value="${s.cost ?? 0}" onchange="editSheetSize(${idx}, 'cost', this.value)" title="Default Cost ($/lb)" class="col-span-3 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <button onclick="deleteSheetSize(${idx})" class="col-span-1 text-slate-400 hover:text-red-500 text-xs transition flex justify-center" title="Delete">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function editSheetSize(idx, field, value) {
+            if (field === 'label') {
+                standardSheetSizes[idx].label = value.trim() || standardSheetSizes[idx].label;
+            } else if (field === 'cost') {
+                standardSheetSizes[idx].cost = Math.max(0, parseFloat(value) || 0);
+            } else {
+                standardSheetSizes[idx].thick = Math.max(0.001, parseFloat(value) || 0.001);
+                sortSheetSizes();
+                renderSettingsSheetSizes();
+            }
+            renderSheetPresetButtons();
+            showToast('Sheet thickness updated');
+        }
+
+        function deleteSheetSize(idx) {
+            standardSheetSizes.splice(idx, 1);
+            renderSettingsSheetSizes();
+            renderSheetPresetButtons();
+            showToast('Sheet thickness removed');
+        }
+
+        function addNewSheetSize() {
+            const label = document.getElementById('newSheetLabel').value.trim();
+            const thick = parseFloat(document.getElementById('newSheetThick').value);
+            const cost = parseFloat(document.getElementById('newSheetCost').value);
+
+            if (!label || isNaN(thick) || thick <= 0 || isNaN(cost) || cost < 0) {
+                showToast('Enter a valid label, thickness (>0), and cost.');
+                return;
+            }
+
+            standardSheetSizes.push({ label, thick, cost });
+            sortSheetSizes();
+            document.getElementById('newSheetLabel').value = '';
+            document.getElementById('newSheetThick').value = '';
+            document.getElementById('newSheetCost').value = '';
+
+            renderSettingsSheetSizes();
+            renderSheetPresetButtons();
+            showToast('Sheet thickness added');
+        }
+
+        // Switch between Round, Square, and Rect profiles inside Settings > Tubing
+        function setSettingsTubeTab(profile) {
+            activeSettingsTubeProfile = profile;
+            const btns = {
+                round: 'setTubeRoundBtn',
+                square: 'setTubeSquareBtn',
+                rect: 'setTubeRectBtn'
+            };
+            Object.keys(btns).forEach(key => {
+                const el = document.getElementById(btns[key]);
+                el.className = key === profile
+                    ? 'px-2 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition'
+                    : 'px-2 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700 transition';
+            });
+
+            const d2Input = document.getElementById('newTubeD2');
+            const d1Input = document.getElementById('newTubeD1');
+            const wallInput = document.getElementById('newTubeWall');
+            const costInput = document.getElementById('newTubeCost');
+            if (profile === 'rect') {
+                d2Input.classList.remove('hidden');
+                d1Input.placeholder = 'W (in)';
+                d1Input.className = 'col-span-2 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500';
+                wallInput.className = 'col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500';
+                costInput.className = 'col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500';
+            } else {
+                d2Input.classList.add('hidden');
+                d1Input.placeholder = profile === 'round' ? 'OD (in)' : 'Side (in)';
+                d1Input.className = 'col-span-4 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500';
+                wallInput.className = 'col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500';
+                costInput.className = 'col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500';
+            }
+            renderSettingsTubeSizes();
+        }
+
+        // Render editable tubing size rows inside Settings
+        function renderSettingsTubeSizes() {
+            const container = document.getElementById('settingsTubeSizeList');
+            if (!container) return;
+            const list = standardTubeSizes[activeSettingsTubeProfile] || [];
+            container.innerHTML = '';
+
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No sizes in this profile. Add one below.</p>`;
+                return;
+            }
+
+            const isRect = activeSettingsTubeProfile === 'rect';
+            list.forEach((s, idx) => {
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-lg border border-slate-200';
+                row.innerHTML = `
+                    <input type="text" value="${s.label}" onchange="editTubeSize(${idx}, 'label', this.value)" title="Label" class="${isRect ? 'col-span-3' : 'col-span-4'} rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <input type="number" step="0.001" min="0.01" value="${s.d1}" onchange="editTubeSize(${idx}, 'd1', this.value)" title="${isRect ? 'Width (in)' : (activeSettingsTubeProfile === 'round' ? 'OD (in)' : 'Side (in)')}" class="col-span-2 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    ${isRect ? `<input type="number" step="0.001" min="0.01" value="${s.d2}" onchange="editTubeSize(${idx}, 'd2', this.value)" title="Height (in)" class="col-span-2 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">` : ''}
+                    <input type="number" step="0.001" min="0.001" value="${s.wall}" onchange="editTubeSize(${idx}, 'wall', this.value)" title="Wall (in)" class="${isRect ? 'col-span-2' : 'col-span-3'} rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <input type="number" step="0.01" min="0" value="${s.cost ?? 0}" onchange="editTubeSize(${idx}, 'cost', this.value)" title="Default Cost ($/lb)" class="col-span-2 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <button onclick="deleteTubeSize(${idx})" class="col-span-1 text-slate-400 hover:text-red-500 text-xs transition flex justify-center" title="Delete">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function editTubeSize(idx, field, value) {
+            const list = standardTubeSizes[activeSettingsTubeProfile];
+            if (field === 'label') {
+                list[idx].label = value.trim() || list[idx].label;
+            } else {
+                list[idx][field] = Math.max(0, parseFloat(value) || 0);
+            }
+            toggleTubeFields();
+            calculateLive();
+            showToast('Tubing size updated');
+        }
+
+        function deleteTubeSize(idx) {
+            const list = standardTubeSizes[activeSettingsTubeProfile];
+            if (list.length <= 1) {
+                showToast('Keep at least one size in this profile.');
+                return;
+            }
+            list.splice(idx, 1);
+            renderSettingsTubeSizes();
+            toggleTubeFields();
+            calculateLive();
+            showToast('Tubing size removed');
+        }
+
+        function addNewTubeSize() {
+            const label = document.getElementById('newTubeLabel').value.trim();
+            const d1 = parseFloat(document.getElementById('newTubeD1').value);
+            const d2 = activeSettingsTubeProfile === 'rect' ? parseFloat(document.getElementById('newTubeD2').value) : 0;
+            const wall = parseFloat(document.getElementById('newTubeWall').value);
+            const cost = parseFloat(document.getElementById('newTubeCost').value);
+
+            if (!label || isNaN(d1) || d1 <= 0 || isNaN(wall) || wall <= 0 || isNaN(cost) || cost < 0 || (activeSettingsTubeProfile === 'rect' && (isNaN(d2) || d2 <= 0))) {
+                showToast('Enter a valid label, dimensions (>0), and cost.');
+                return;
+            }
+
+            standardTubeSizes[activeSettingsTubeProfile].push({ label, d1, d2, wall, cost });
+            document.getElementById('newTubeLabel').value = '';
+            document.getElementById('newTubeD1').value = '';
+            document.getElementById('newTubeD2').value = '';
+            document.getElementById('newTubeWall').value = '';
+            document.getElementById('newTubeCost').value = '';
+
+            renderSettingsTubeSizes();
+            toggleTubeFields();
+            calculateLive();
+            showToast('Tubing size added');
+        }
+
+        // Populate searchable customer dropdown list
+        function populateCustomerDropdown(filter = '') {
+            const listEl = document.getElementById('custDropdownList');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+
+            const query = filter.trim().toLowerCase();
+            const matches = customers.filter(c =>
+                c.name.toLowerCase().includes(query) ||
+                (c.contact && c.contact.toLowerCase().includes(query))
+            );
+
+            if (matches.length === 0) {
+                listEl.innerHTML = `<div class="px-3 py-2 text-xs text-slate-400">No matching customers. Press enter or continue typing for walk-in.</div>`;
+                return;
+            }
+
+            matches.forEach(c => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-3 py-2 hover:bg-amber-50 transition flex flex-col';
+                btn.onclick = () => selectCustomer(c);
+                btn.innerHTML = `
+                    <span class="text-sm font-medium text-slate-800">${c.name}</span>
+                    ${c.contact ? `<span class="text-xs text-slate-400">${c.contact}</span>` : ''}
+                `;
+                listEl.appendChild(btn);
+            });
+        }
+
+        function openCustomerDropdown() {
+            const val = document.getElementById('custSearchInput').value;
+            populateCustomerDropdown(val);
+            document.getElementById('custDropdownList').classList.remove('hidden');
+        }
+
+        function filterCustomerDropdown() {
+            const val = document.getElementById('custSearchInput').value;
+            document.getElementById('custName').value = val;
+            populateCustomerDropdown(val);
+            document.getElementById('custDropdownList').classList.remove('hidden');
+            syncMetadata();
+        }
+
+        function selectCustomer(c) {
+            document.getElementById('custSearchInput').value = c.name;
+            document.getElementById('custName').value = c.name;
+            document.getElementById('custContact').value = c.contact || '';
+            document.getElementById('custDropdownList').classList.add('hidden');
+            syncMetadata();
+        }
+
+        // Render editable customer rows inside Settings > Customers
+        function renderSettingsCustomers() {
+            const container = document.getElementById('settingsCustomerList');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (customers.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No saved customers yet. Add one below.</p>`;
+                return;
+            }
+
+            customers.forEach((c, idx) => {
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-lg border border-slate-200';
+                row.innerHTML = `
+                    <input type="text" value="${c.name}" onchange="editCustomer(${idx}, 'name', this.value)" title="Customer Name" class="col-span-6 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <input type="text" value="${c.contact || ''}" onchange="editCustomer(${idx}, 'contact', this.value)" title="Email or Phone" class="col-span-5 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <button onclick="deleteCustomer(${idx})" class="col-span-1 text-slate-400 hover:text-red-500 text-xs transition flex justify-center" title="Delete">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function editCustomer(idx, field, value) {
+            if (field === 'name') {
+                customers[idx].name = value.trim() || customers[idx].name;
+            } else {
+                customers[idx].contact = value.trim();
+            }
+            populateCustomerDropdown();
+            showToast('Customer updated');
+        }
+
+        function deleteCustomer(idx) {
+            customers.splice(idx, 1);
+            renderSettingsCustomers();
+            populateCustomerDropdown();
+            showToast('Customer removed');
+        }
+
+        function addNewCustomer() {
+            const name = document.getElementById('newCustName').value.trim();
+            const contact = document.getElementById('newCustContact').value.trim();
+            if (!name) {
+                showToast('Enter a customer name.');
+                return;
+            }
+            customers.push({ name, contact });
+            document.getElementById('newCustName').value = '';
+            document.getElementById('newCustContact').value = '';
+            renderSettingsCustomers();
+            populateCustomerDropdown();
+            showToast('Customer added');
+        }
+
+        // Populate standard tubing size dropdown based on selected tube profile
+        function toggleTubeFields() {
+            const shape = document.getElementById('tubeShape').value;
+            const sizes = standardTubeSizes[shape] || [];
+            const hiddenSelect = document.getElementById('tubeSizeSelect');
+            const searchInput = document.getElementById('tubeSizeSearchInput');
+            if (!hiddenSelect || !searchInput) return;
+
+            hiddenSelect.value = 0;
+            searchInput.value = sizes[0] ? sizes[0].label : '';
+            if (currentType === 'tube' && sizes[0] && sizes[0].cost !== undefined) {
+                document.getElementById('costPerLb').value = parseFloat(sizes[0].cost).toFixed(2);
+            }
+            renderTubeSizeDropdown('');
+        }
+
+        function renderTubeSizeDropdown(filter = '') {
+            const listEl = document.getElementById('tubeSizeDropdownList');
+            if (!listEl) return;
+            const shape = document.getElementById('tubeShape').value;
+            const sizes = standardTubeSizes[shape] || [];
+            listEl.innerHTML = '';
+
+            const query = String(filter).trim().toLowerCase();
+            const matches = sizes
+                .map((s, idx) => ({ ...s, idx }))
+                .filter(s => s.label.toLowerCase().includes(query));
+
+            if (matches.length === 0) {
+                listEl.innerHTML = `<div class="px-3 py-2 text-xs text-slate-400">No matching tubing sizes found.</div>`;
+                return;
+            }
+
+            matches.forEach(s => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-3 py-2 hover:bg-amber-50 transition flex items-center justify-between gap-2 text-sm';
+                btn.onclick = () => selectTubeSize(s.idx, s.label, s.cost);
+                btn.innerHTML = `
+                    <span class="font-medium text-slate-800">${s.label}</span>
+                    <span class="text-xs text-slate-400 font-mono">${formatMoney(s.cost || 0)}/lb</span>
+                `;
+                listEl.appendChild(btn);
+            });
+        }
+
+        function openTubeSizeDropdown() {
+            renderTubeSizeDropdown('');
+            document.getElementById('tubeSizeDropdownList').classList.remove('hidden');
+        }
+
+        function filterTubeSizeDropdown() {
+            const val = document.getElementById('tubeSizeSearchInput').value;
+            renderTubeSizeDropdown(val);
+            document.getElementById('tubeSizeDropdownList').classList.remove('hidden');
+        }
+
+        function selectTubeSize(idx, label, cost) {
+            document.getElementById('tubeSizeSelect').value = idx;
+            document.getElementById('tubeSizeSearchInput').value = label;
+            if (cost !== undefined && !isNaN(cost)) {
+                document.getElementById('costPerLb').value = parseFloat(cost).toFixed(2);
+            }
+            document.getElementById('tubeSizeDropdownList').classList.add('hidden');
+            calculateLive();
+        }
+
+        // Sync quote metadata inputs to the printable preview
+        function syncMetadata() {
+            const custName = document.getElementById('custName').value.trim();
+            const custContact = document.getElementById('custContact').value.trim();
+            const quoteNum = document.getElementById('quoteNum').value.trim();
+
+            document.getElementById('dispCustName').textContent = custName || 'Valued Customer';
+            document.getElementById('dispCustContact').textContent = custContact;
+            document.getElementById('dispQuoteNum').textContent = quoteNum || 'QT-0000';
+        }
+
+        // Toggle Settings view from the header button
+        function toggleSettingsPanel() {
+            if (isSettingsOpen) {
+                setProductType(currentType);
+            } else {
+                setProductType('settings');
+            }
+        }
+
+        // Update default markup percentage
+        function updateDefaultMarkup() {
+            const val = Math.max(0, parseFloat(document.getElementById('defaultMarkupInput').value) || 0);
+            defaultMarkup = val;
+            document.getElementById('markupPct').value = val;
+            calculateLive();
+            showToast(`Default markup updated to ${val}%`);
+        }
+
+        // Update hourly shop rate
+        function updateShopRate() {
+            const val = Math.max(0, parseFloat(document.getElementById('shopRateInput').value) || 0);
+            shopRate = val;
+            document.getElementById('labourRateInput').value = val.toFixed(2);
+            document.getElementById('labourRateHint').textContent = `(@ ${formatMoney(shopRate)}/hr)`;
+            calculateLive();
+            showToast(`Shop rate updated to ${formatMoney(val)}/hr`);
+        }
+
+        // Update company branding on the printed quotation header
+        function updateCompanyInfo() {
+            const name = document.getElementById('companyNameInput').value.trim();
+            const tagline = document.getElementById('companyTaglineInput').value.trim();
+            const contact = document.getElementById('companyContactInput').value.trim();
+            document.getElementById('dispCompanyName').textContent = name || 'Metal Supply';
+            document.getElementById('dispCompanyTagline').textContent = tagline;
+            document.getElementById('dispCompanyContact').textContent = contact;
+        }
+
+        // Open a clean Letter-portrait print/PDF window (works reliably inside iframes)
+        function printQuote() {
+            const printCard = document.querySelector('.print-card');
+            if (!printCard) {
+                window.print();
+                return;
+            }
+
+            const quoteNum = document.getElementById('dispQuoteNum').textContent || 'Quote';
+            const printWin = window.open('', '_blank', 'width=850,height=1100');
+
+            if (!printWin) {
+                // Fallback if browser blocks pop-ups
+                window.print();
+                return;
+            }
+
+            const clonedCard = printCard.cloneNode(true);
+            clonedCard.querySelectorAll('.no-print').forEach(el => el.remove());
+
+            printWin.document.open();
+            printWin.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>${quoteNum} - Quotation</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #fff; color: #0f172a; margin: 0; padding: 0; }
+        @page { size: letter portrait; margin: 0.5in; }
+        @media print {
+            html, body { width: 100% !important; margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+        table { width: 100% !important; page-break-inside: auto; break-inside: auto; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; break-inside: avoid; }
+        .print-keep-together { page-break-inside: avoid; break-inside: avoid; }
+        .print-card { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+    </style>
+</head>
+<body>
+    ${clonedCard.outerHTML}
+    <script>
+        window.onload = function () {
+            setTimeout(function () {
+                window.focus();
+                window.print();
+            }, 350);
+        };
+    <\/script>
+</body>
+</html>`);
+            printWin.document.close();
+        }
+
+        // Switch between Sheet / Plate and Tube / Pipe inside Settings > Materials
+        function setSettingsMatTab(cat) {
+            activeSettingsCat = cat;
+            const sheetBtn = document.getElementById('setMatSheetBtn');
+            const tubeBtn = document.getElementById('setMatTubeBtn');
+            if (sheetBtn && tubeBtn) {
+                sheetBtn.className = cat === 'sheet'
+                    ? 'px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition'
+                    : 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700 transition';
+                tubeBtn.className = cat === 'tube'
+                    ? 'px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition'
+                    : 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700 transition';
+            }
+            renderSettingsMaterials();
+        }
+
+        // Render editable material rows in the Settings tab
+        function renderSettingsMaterials() {
+            const container = document.getElementById('settingsMaterialList');
+            const list = materials[activeSettingsCat];
+            container.innerHTML = '';
+
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No materials in this category. Add one below.</p>`;
+                return;
+            }
+
+            list.forEach((mat, idx) => {
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-lg border border-slate-200';
+                row.innerHTML = `
+                    <input type="text" value="${mat.name}" onchange="editMaterial(${idx}, 'name', this.value)" title="Material Name" class="col-span-7 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <input type="number" step="0.0001" min="0.001" value="${mat.density}" onchange="editMaterial(${idx}, 'density', this.value)" title="Density (lb/in³)" class="col-span-4 rounded border border-slate-300 px-2 py-1 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <button onclick="deleteMaterial(${idx})" class="col-span-1 text-slate-400 hover:text-red-500 text-xs transition flex justify-center" title="Delete">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Populate the Material Grade dropdown for the active calculator mode
+        function populateMaterialDropdown() {
+            const select = document.getElementById('material');
+            if (!select) return;
+            const list = materials[currentType] || [];
+            const prevIdx = select.selectedIndex;
+            select.innerHTML = '';
+
+            list.forEach((mat, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = mat.name;
+                opt.setAttribute('data-density', mat.density);
+                select.appendChild(opt);
+            });
+
+            if (list.length > 0) {
+                select.selectedIndex = (prevIdx >= 0 && prevIdx < list.length) ? prevIdx : 0;
+                onMaterialChange();
+            }
+        }
+
+        // Recalculate when a different material grade is selected (cost is driven by thickness/size)
+        function onMaterialChange() {
+            syncCostPerFtFromLb();
+            calculateLive();
+        }
+
+        // Compute theoretical weight per linear foot (lb/ft) for the currently selected tube
+        function getTubeWeightPerFt() {
+            if (currentType !== 'tube') return 0;
+            const matSelect = document.getElementById('material');
+            if (!matSelect || matSelect.selectedIndex < 0) return 0;
+            const density = parseFloat(matSelect.options[matSelect.selectedIndex].getAttribute('data-density')) || 0.2836;
+            const shape = document.getElementById('tubeShape').value;
+            const sizeIdx = parseInt(document.getElementById('tubeSizeSelect').value) || 0;
+            const size = (standardTubeSizes[shape] && standardTubeSizes[shape][sizeIdx]) || { d1: 0, d2: 0, wall: 0 };
+            const d1 = size.d1;
+            const d2 = size.d2;
+            const wall = size.wall;
+
+            let areaSqIn = 0;
+            if (shape === 'round') {
+                const outerR = d1 / 2;
+                const innerR = Math.max(0, outerR - wall);
+                areaSqIn = Math.PI * (outerR * outerR - innerR * innerR);
+            } else if (shape === 'square') {
+                const inner = Math.max(0, d1 - 2 * wall);
+                areaSqIn = (d1 * d1) - (inner * inner);
+            } else {
+                const innerW = Math.max(0, d1 - 2 * wall);
+                const innerH = Math.max(0, d2 - 2 * wall);
+                areaSqIn = (d1 * d2) - (innerW * innerH);
+            }
+            return areaSqIn * 12 * density;
+        }
+
+        function syncCostPerFtFromLb() {
+            const ftInput = document.getElementById('costPerFt');
+            if (!ftInput || currentType !== 'tube') return;
+            const wtPerFt = getTubeWeightPerFt();
+            const costLb = Math.max(0, parseFloat(document.getElementById('costPerLb').value) || 0);
+            ftInput.value = wtPerFt > 0 ? (costLb * wtPerFt).toFixed(2) : '0.00';
+        }
+
+        function onCostPerLbInput() {
+            syncCostPerFtFromLb();
+            calculateLive();
+        }
+
+        function onCostPerFtInput() {
+            const wtPerFt = getTubeWeightPerFt();
+            const costFt = Math.max(0, parseFloat(document.getElementById('costPerFt').value) || 0);
+            if (wtPerFt > 0) {
+                document.getElementById('costPerLb').value = (costFt / wtPerFt).toFixed(2);
+            }
+            calculateLive();
+        }
+
+        // Save inline edits to a material
+        function editMaterial(idx, field, value) {
+            const list = materials[activeSettingsCat];
+            if (field === 'name') {
+                list[idx].name = value.trim() || list[idx].name;
+            } else {
+                list[idx][field] = Math.max(0, parseFloat(value) || 0);
+            }
+            populateMaterialDropdown();
+            calculateLive();
+            showToast('Material updated');
+        }
+
+        // Delete a material from the active category
+        function deleteMaterial(idx) {
+            if (materials[activeSettingsCat].length <= 1) {
+                showToast('Keep at least one material in this category.');
+                return;
+            }
+            materials[activeSettingsCat].splice(idx, 1);
+            renderSettingsMaterials();
+            populateMaterialDropdown();
+            calculateLive();
+            showToast('Material removed');
+        }
+
+        // Add a new material to the active category
+        function addNewMaterial() {
+            const name = document.getElementById('newMatName').value.trim();
+            const density = parseFloat(document.getElementById('newMatDensity').value);
+
+            if (!name || isNaN(density) || density <= 0) {
+                showToast('Enter a valid name and density (>0).');
+                return;
+            }
+
+            materials[activeSettingsCat].push({ name, density });
+            document.getElementById('newMatName').value = '';
+            document.getElementById('newMatDensity').value = '';
+
+            renderSettingsMaterials();
+            populateMaterialDropdown();
+            calculateLive();
+            showToast('New material added');
+        }
+
+        // Quick preset helper for sheets
+        function applySheetPreset(t, w, l) {
+            document.getElementById('sheetThick').value = t;
+            document.getElementById('sheetWidth').value = w;
+            document.getElementById('sheetLength').value = l;
+            calculateLive();
+        }
+
+        // Core weight & pricing calculation engine
+        function computeCurrentItem() {
+            if (currentType === 'labour') {
+                const descInput = document.getElementById('labourDesc').value.trim();
+                const hours = Math.max(0, parseFloat(document.getElementById('labourHours').value) || 0);
+                const initials = document.getElementById('labourInitials').value.trim().toUpperCase();
+                const rate = shopRate;
+                const totalSell = hours * rate;
+                const initialsTag = initials ? ` — [${initials}]` : '';
+                const description = `${descInput || 'Shop Labour'}${initialsTag}`;
+                return {
+                    id: Date.now() + Math.random(),
+                    isLabour: true,
+                    description,
+                    qty: hours,
+                    totalWeight: 0,
+                    materialCost: 0,
+                    unitPrice: rate,
+                    totalSell
+                };
+            }
+
+            const matSelect = document.getElementById('material');
+            const matOpt = matSelect.options[matSelect.selectedIndex];
+            const density = parseFloat(matOpt.getAttribute('data-density')) || 0.2836; // lbs per cubic inch
+            const matName = matOpt.text;
+
+            const qty = Math.max(1, parseInt(document.getElementById('itemQty').value) || 1);
+            const costPerLb = Math.max(0, parseFloat(document.getElementById('costPerLb').value) || 0);
+            const markupPct = defaultMarkup;
+
+            let singleVolumeCuIn = 0;
+            let description = '';
+
+            if (currentType === 'sheet') {
+                const t = Math.max(0, parseFloat(document.getElementById('sheetThick').value) || 0);
+                const w = Math.max(0, parseFloat(document.getElementById('sheetWidth').value) || 0);
+                const l = Math.max(0, parseFloat(document.getElementById('sheetLength').value) || 0);
+                singleVolumeCuIn = t * w * l;
+                description = `${matName} Sheet — ${t}" × ${w}" × ${l}"`;
+            } else {
+                const shape = document.getElementById('tubeShape').value;
+                const sizeIdx = parseInt(document.getElementById('tubeSizeSelect').value) || 0;
+                const size = (standardTubeSizes[shape] && standardTubeSizes[shape][sizeIdx]) || { label: 'Standard Tube', d1: 0, d2: 0, wall: 0 };
+                const d1 = size.d1;
+                const d2 = size.d2;
+                const wall = size.wall;
+                const lenFt = Math.max(0, parseFloat(document.getElementById('tubeLengthFt').value) || 0);
+                const lenIn = lenFt * 12;
+
+                let areaSqIn = 0;
+                if (shape === 'round') {
+                    const outerR = d1 / 2;
+                    const innerR = Math.max(0, outerR - wall);
+                    areaSqIn = Math.PI * (outerR * outerR - innerR * innerR);
+                } else if (shape === 'square') {
+                    const inner = Math.max(0, d1 - 2 * wall);
+                    areaSqIn = (d1 * d1) - (inner * inner);
+                } else {
+                    const innerW = Math.max(0, d1 - 2 * wall);
+                    const innerH = Math.max(0, d2 - 2 * wall);
+                    areaSqIn = (d1 * d2) - (innerW * innerH);
+                }
+                description = `${matName} ${size.label} × ${lenFt}ft`;
+                singleVolumeCuIn = areaSqIn * lenIn;
+            }
+
+            const singleWeight = singleVolumeCuIn * density;
+            const totalWeight = singleWeight * qty;
+            const materialCost = totalWeight * costPerLb;
+            const totalSell = materialCost * (1 + markupPct / 100);
+            const unitPrice = totalSell / qty;
+
+            return {
+                id: Date.now() + Math.random(),
+                isLabour: false,
+                description,
+                qty,
+                totalWeight,
+                materialCost,
+                unitPrice,
+                totalSell
+            };
+        }
+
+        // Update the dark live preview bar
+        function calculateLive() {
+            if (currentType === 'tube') {
+                const activeEl = document.activeElement;
+                if (activeEl && activeEl.id !== 'costPerFt') {
+                    syncCostPerFtFromLb();
+                } else if (!activeEl) {
+                    syncCostPerFtFromLb();
+                }
+            }
+            const item = computeCurrentItem();
+            document.getElementById('liveWeight').textContent = item.totalWeight.toFixed(1) + ' lbs';
+            document.getElementById('liveCost').textContent = formatMoney(item.materialCost);
+            document.getElementById('liveSell').textContent = formatMoney(item.totalSell);
+        }
+
+        // Add calculated item to quote table
+        function addLineItem() {
+            const item = computeCurrentItem();
+            if (item.isLabour) {
+                if (item.qty <= 0) {
+                    showToast('Please enter valid labour hours greater than 0.');
+                    return;
+                }
+            } else if (item.totalWeight <= 0) {
+                showToast('Please enter valid dimensions greater than 0.');
+                return;
+            }
+            quoteItems.push(item);
+            renderQuoteTable();
+            showToast('Added to quote');
+        }
+
+        // Remove line item
+        function removeItem(index) {
+            quoteItems.splice(index, 1);
+            renderQuoteTable();
+        }
+
+        // Render the printable quote table & totals
+        function renderQuoteTable() {
+            const tbody = document.getElementById('quoteTableBody');
+            tbody.innerHTML = '';
+
+            if (quoteItems.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-slate-400">
+                            <i class="fa-solid fa-boxes-stacked text-2xl mb-2 block opacity-40"></i>
+                            No items added yet. Use the calculator on the left to add sheets or tubing.
+                        </td>
+                    </tr>`;
+            }
+
+            let subtotal = 0;
+            let totalCost = 0;
+            let totalWeight = 0;
+
+            quoteItems.forEach((item, idx) => {
+                subtotal += item.totalSell;
+                totalCost += item.materialCost;
+                totalWeight += item.totalWeight;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-3 pr-2 font-medium text-slate-800">${item.description}</td>
+                    <td class="py-3 px-2 text-center text-slate-600">${item.isLabour ? item.qty + ' hr' : item.qty}</td>
+                    <td class="py-3 px-2 text-right text-slate-600 whitespace-nowrap">${item.isLabour ? '—' : item.totalWeight.toFixed(1) + ' lbs'}</td>
+                    <td class="py-3 px-2 text-right text-slate-600 whitespace-nowrap">${formatMoney(item.unitPrice)}</td>
+                    <td class="py-3 pl-2 text-right font-semibold text-slate-900 whitespace-nowrap">${formatMoney(item.totalSell)}</td>
+                    <td class="py-3 pl-2 text-center no-print">
+                        <button onclick="removeItem(${idx})" class="text-slate-400 hover:text-red-500 transition p-1" title="Remove item">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const taxPct = Math.max(0, parseFloat(document.getElementById('taxRate').value) || 0);
+            const taxAmt = subtotal * (taxPct / 100);
+            const grandTotal = subtotal + taxAmt;
+
+            document.getElementById('dispTotalWeight').textContent = totalWeight.toFixed(1) + ' lbs';
+            document.getElementById('sumSubtotal').textContent = formatMoney(subtotal);
+            document.getElementById('sumTaxPct').textContent = taxPct;
+            document.getElementById('sumTax').textContent = formatMoney(taxAmt);
+            document.getElementById('sumTotal').textContent = formatMoney(grandTotal);
+        }
+
+        // Reset entire quote and auto-increment sequential quote number
+        function resetQuote() {
+            quoteItems = [];
+            quoteCounter += 1;
+            document.getElementById('custSearchInput').value = '';
+            document.getElementById('custName').value = '';
+            document.getElementById('custContact').value = '';
+            document.getElementById('quoteNum').value = 'QT-' + quoteCounter;
+            syncMetadata();
+            renderQuoteTable();
+            showToast(`New quote QT-${quoteCounter} started`);
+        }
+
+        // Format currency
+        function formatMoney(num) {
+            return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // Non-blocking toast notification
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2200);
+        }
+
+        // Close searchable dropdowns when clicking outside
+        document.addEventListener('click', function (e) {
+            const custInput = document.getElementById('custSearchInput');
+            const custListEl = document.getElementById('custDropdownList');
+            if (custListEl && custInput && !custInput.contains(e.target) && !custListEl.contains(e.target)) {
+                custListEl.classList.add('hidden');
+            }
+            const thickInput = document.getElementById('sheetThick');
+            const thickListEl = document.getElementById('sheetThickDropdownList');
+            if (thickListEl && thickInput && !thickInput.contains(e.target) && !thickListEl.contains(e.target)) {
+                thickListEl.classList.add('hidden');
+            }
+            const tubeInput = document.getElementById('tubeSizeSearchInput');
+            const tubeListEl = document.getElementById('tubeSizeDropdownList');
+            if (tubeListEl && tubeInput && !tubeInput.contains(e.target) && !tubeListEl.contains(e.target)) {
+                tubeListEl.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
