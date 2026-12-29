@@ -3,6 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AlloyQuote">
+    <meta name="description" content="AlloyQuote - Metal Reseller Quoting Software">
+    <link rel="manifest" id="pwaManifestLink">
+    <link rel="apple-touch-icon" id="pwaAppleIcon">
     <title>AlloyQuote - Metal Reseller Quoting Software</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -111,6 +118,10 @@
                 </div>
             </div>
             <div class="flex items-center gap-2 sm:gap-3">
+                <button id="pwaInstallBtn" onclick="promptPwaInstall()" class="hidden text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-2 rounded-lg transition flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Install App</span>
+                </button>
                 <button id="headerSettingsBtn" onclick="toggleSettingsPanel()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg transition flex items-center gap-2 border border-slate-700">
                     <i class="fa-solid fa-gear"></i>
                     <span class="hidden sm:inline">Settings</span>
@@ -290,7 +301,7 @@
                                 </div>
                             </div>
                             <!-- Hidden hourly rate controlled via Settings > General (Shop Rate) -->
-                            <input type="hidden" id="labourRateInput" value="95.00">
+                            <input type="hidden" id="labourRateInput" value="135.00">
                             <span id="labourRateHint" class="hidden"></span>
                         </div>
 
@@ -367,10 +378,23 @@
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
                                 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Shop Rate ($/hr)</label>
                                 <div class="flex items-center gap-3">
-                                    <input type="number" id="shopRateInput" value="95" min="0" step="1" onchange="updateShopRate()" class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <input type="number" id="shopRateInput" value="135" min="0" step="1" onchange="updateShopRate()" class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
                                     <button onclick="updateShopRate()" class="text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900 px-3.5 py-2 rounded-lg transition">Apply & Save</button>
                                 </div>
                                 <p class="text-[11px] text-slate-400 mt-2">Hourly rate multiplied by Labour (Hours) on each line item.</p>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Data Backup (JSON)</label>
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <button type="button" onclick="exportAppData()" class="text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-lg transition flex items-center gap-1.5">
+                                        <i class="fa-solid fa-download text-amber-400"></i> Export Data (JSON)
+                                    </button>
+                                    <button type="button" onclick="document.getElementById('importDataFile').click()" class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3.5 py-2 rounded-lg transition flex items-center gap-1.5">
+                                        <i class="fa-solid fa-upload text-amber-500"></i> Import Data (JSON)
+                                    </button>
+                                    <input type="file" id="importDataFile" accept=".json,application/json" onchange="importAppData(event)" class="hidden">
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-2">Download or restore a single JSON backup of all customers, materials, sheet thicknesses, tubing sizes, branding, markup, and shop rate.</p>
                             </div>
                         </div>
 
@@ -947,12 +971,30 @@
 
         let quoteItems = [];
         let defaultMarkup = 35;
-        let shopRate = 95;
-        let quoteCounter = 1001;
+        let shopRate = 135;
+        let lastQuoteNum = '';
+
+        // Generate a unique local date-and-time Quote # (QT-YYYYMMDD-HHMM, adding seconds only if colliding)
+        function generateQuoteNumber() {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const y = now.getFullYear();
+            const m = pad(now.getMonth() + 1);
+            const d = pad(now.getDate());
+            const hh = pad(now.getHours());
+            const mm = pad(now.getMinutes());
+            let code = `QT-${y}${m}${d}-${hh}${mm}`;
+            if (code === lastQuoteNum) {
+                code = `${code}-${pad(now.getSeconds())}`;
+            }
+            lastQuoteNum = code;
+            return code;
+        }
 
         window.onload = function () {
-            document.getElementById('quoteNum').value = 'QT-' + quoteCounter;
-            document.getElementById('dispQuoteNum').textContent = 'QT-' + quoteCounter;
+            const initialQuoteNum = generateQuoteNumber();
+            document.getElementById('quoteNum').value = initialQuoteNum;
+            document.getElementById('dispQuoteNum').textContent = initialQuoteNum;
             document.getElementById('dispDate').textContent = new Date().toLocaleDateString();
 
             document.getElementById('defaultMarkupInput').value = defaultMarkup;
@@ -1534,6 +1576,115 @@
             document.getElementById('dispCompanyContact').textContent = contact;
         }
 
+        // Export all app settings and catalogs into a single JSON backup file
+        function exportAppData() {
+            try {
+                const payload = {
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    company: {
+                        name: document.getElementById('companyNameInput').value,
+                        tagline: document.getElementById('companyTaglineInput').value,
+                        contact: document.getElementById('companyContactInput').value
+                    },
+                    defaultMarkup,
+                    shopRate,
+                    materials,
+                    standardSheetSizes,
+                    standardTubeSizes,
+                    customers
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const dateStamp = new Date().toISOString().slice(0, 10);
+                a.href = url;
+                a.download = `alloyquote-backup-${dateStamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Backup exported (JSON)');
+            } catch (err) {
+                showToast('Export failed: ' + err.message);
+            }
+        }
+
+        // Import and restore all app settings and catalogs from a JSON backup file
+        function importAppData(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data || typeof data !== 'object') {
+                        throw new Error('Invalid JSON structure');
+                    }
+
+                    if (data.company && typeof data.company === 'object') {
+                        if (typeof data.company.name === 'string') document.getElementById('companyNameInput').value = data.company.name;
+                        if (typeof data.company.tagline === 'string') document.getElementById('companyTaglineInput').value = data.company.tagline;
+                        if (typeof data.company.contact === 'string') document.getElementById('companyContactInput').value = data.company.contact;
+                        updateCompanyInfo();
+                    }
+
+                    if (typeof data.defaultMarkup === 'number' && !isNaN(data.defaultMarkup)) {
+                        defaultMarkup = Math.max(0, data.defaultMarkup);
+                        document.getElementById('defaultMarkupInput').value = defaultMarkup;
+                        document.getElementById('markupPct').value = defaultMarkup;
+                    }
+
+                    if (typeof data.shopRate === 'number' && !isNaN(data.shopRate)) {
+                        shopRate = Math.max(0, data.shopRate);
+                        document.getElementById('shopRateInput').value = shopRate;
+                        document.getElementById('labourRateInput').value = shopRate.toFixed(2);
+                        const hint = document.getElementById('labourRateHint');
+                        if (hint) hint.textContent = `(@ ${formatMoney(shopRate)}/hr)`;
+                    }
+
+                    if (data.materials && typeof data.materials === 'object') {
+                        if (Array.isArray(data.materials.sheet)) materials.sheet = data.materials.sheet;
+                        if (Array.isArray(data.materials.tube)) materials.tube = data.materials.tube;
+                    }
+
+                    if (Array.isArray(data.standardSheetSizes)) {
+                        standardSheetSizes = data.standardSheetSizes;
+                        sortSheetSizes();
+                    }
+
+                    if (data.standardTubeSizes && typeof data.standardTubeSizes === 'object') {
+                        if (Array.isArray(data.standardTubeSizes.round)) standardTubeSizes.round = data.standardTubeSizes.round;
+                        if (Array.isArray(data.standardTubeSizes.square)) standardTubeSizes.square = data.standardTubeSizes.square;
+                        if (Array.isArray(data.standardTubeSizes.rect)) standardTubeSizes.rect = data.standardTubeSizes.rect;
+                    }
+
+                    if (Array.isArray(data.customers)) {
+                        customers = data.customers;
+                    }
+
+                    // Refresh all UI views with restored data
+                    populateMaterialDropdown();
+                    renderSheetPresetButtons();
+                    toggleTubeFields();
+                    populateCustomerDropdown();
+                    renderSettingsMaterials();
+                    renderSettingsSheetSizes();
+                    renderSettingsTubeSizes();
+                    renderSettingsCustomers();
+                    calculateLive();
+
+                    showToast('Backup imported successfully');
+                } catch (err) {
+                    showToast('Invalid JSON backup file');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
         // Open a clean Letter-portrait print/PDF window (works reliably inside iframes)
         function printQuote() {
             const printCard = document.querySelector('.print-card');
@@ -1941,17 +2092,17 @@
             document.getElementById('sumTotal').textContent = formatMoney(grandTotal);
         }
 
-        // Reset entire quote and auto-increment sequential quote number
+        // Reset entire quote and generate a new date-and-time quote number
         function resetQuote() {
             quoteItems = [];
-            quoteCounter += 1;
+            const newQuoteNum = generateQuoteNumber();
             document.getElementById('custSearchInput').value = '';
             document.getElementById('custName').value = '';
             document.getElementById('custContact').value = '';
-            document.getElementById('quoteNum').value = 'QT-' + quoteCounter;
+            document.getElementById('quoteNum').value = newQuoteNum;
             syncMetadata();
             renderQuoteTable();
-            showToast(`New quote QT-${quoteCounter} started`);
+            showToast(`New quote ${newQuoteNum} started`);
         }
 
         // Format currency
@@ -1987,6 +2138,96 @@
                 tubeListEl.classList.add('hidden');
             }
         });
+
+        // === PWA Setup: Dynamic Manifest, Inline Icon, Service Worker & Install Prompt ===
+        let deferredInstallPrompt = null;
+
+        (function initPWA() {
+            const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                <rect width="512" height="512" rx="96" fill="#0f172a"/>
+                <path d="M256 112L96 192l160 80 160-80-160-80z" fill="#f59e0b"/>
+                <path d="M96 256l160 80 160-80" fill="none" stroke="#f59e0b" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                <path d="M96 320l160 80 160-80" fill="none" stroke="#fbbf24" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+            </svg>`;
+            const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+            const appleIcon = document.getElementById('pwaAppleIcon');
+            if (appleIcon) appleIcon.href = iconDataUrl;
+
+            const manifest = {
+                name: 'AlloyQuote - Metal Reseller Quoting Software',
+                short_name: 'AlloyQuote',
+                description: 'Metal fabrication & reseller quoting calculator',
+                start_url: './',
+                display: 'standalone',
+                background_color: '#f8fafc',
+                theme_color: '#0f172a',
+                icons: [
+                    { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                    { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const manifestLink = document.getElementById('pwaManifestLink');
+            if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+
+            // Register inline Service Worker for offline caching
+            if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+                const swCode = `
+                    const CACHE_NAME = 'alloyquote-v1';
+                    self.addEventListener('install', (e) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', (e) => {
+                        e.waitUntil(self.clients.claim());
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        if (e.request.method !== 'GET') return;
+                        e.respondWith(
+                            fetch(e.request).then((res) => {
+                                const resClone = res.clone();
+                                caches.open(CACHE_NAME).then((cache) => cache.put(e.request, resClone));
+                                return res;
+                            }).catch(() => caches.match(e.request))
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                } catch (err) {
+                    // Ignore in restricted iframe previews
+                }
+            }
+        })();
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const installBtn = document.getElementById('pwaInstallBtn');
+            if (installBtn) installBtn.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const installBtn = document.getElementById('pwaInstallBtn');
+            if (installBtn) installBtn.classList.add('hidden');
+            showToast('AlloyQuote installed!');
+        });
+
+        function promptPwaInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.then((choice) => {
+                if (choice.outcome === 'accepted') {
+                    showToast('Installing AlloyQuote...');
+                }
+                deferredInstallPrompt = null;
+                const installBtn = document.getElementById('pwaInstallBtn');
+                if (installBtn) installBtn.classList.add('hidden');
+            });
+        }
     </script>
 </body>
 </html>
