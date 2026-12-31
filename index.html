@@ -651,7 +651,48 @@
         <span id="toastMsg">Saved</span>
     </div>
 
+    <!-- About Icon Button (Bottom-Left Corner) -->
+    <button type="button" onclick="openAboutModal()" title="About AlloyQuote" class="fixed bottom-5 left-5 w-9 h-9 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 shadow-md flex items-center justify-center transition z-40 no-print">
+        <i class="fa-solid fa-circle-info text-sm"></i>
+    </button>
+
+    <!-- About Modal -->
+    <div id="aboutModal" onclick="if (event.target === this) closeAboutModal()" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xs w-full overflow-hidden">
+            <div class="h-1.5 bg-gradient-to-r from-slate-900 via-slate-800 to-amber-500"></div>
+            <div class="p-5 text-center space-y-3">
+                <div class="w-11 h-11 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center mx-auto shadow-sm">
+                    <i class="fa-solid fa-layer-group text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">AlloyQuote</h3>
+                    <p class="text-xs text-slate-500">Metal Reseller Quoting Suite</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Version</span>
+                        <span id="aboutVersion" class="font-mono font-semibold text-slate-800">v1.0.0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Build Date</span>
+                        <span id="aboutBuildDate" class="font-mono text-slate-700">2026-12-31</span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAboutModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2.5 rounded-xl transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
+        // ============================================================
+        //  >>>  UPDATE VERSION & BUILD DATE HERE  <<<
+        // ============================================================
+        const APP_VERSION = 'v1.3.3';
+        const APP_BUILD_DATE = '2026-12-31';
+        // ============================================================
+
         let currentType = 'sheet';
         let isSettingsOpen = false;
         let activeSettingsCat = 'sheet';
@@ -3042,12 +3083,31 @@
             document.getElementById('quoteNum').value = newQuoteNum;
             syncMetadata();
             renderQuoteTable();
-            showToast(`New quote ${newQuoteNum} started`);
+            showToast('New quote started');
         }
 
-        // Format currency
+        // Format number as USD/CAD currency string
         function formatMoney(num) {
-            return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const val = parseFloat(num) || 0;
+            return '$' + val.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Toggle About modal
+        function openAboutModal() {
+            const verEl = document.getElementById('aboutVersion');
+            if (verEl) verEl.textContent = APP_VERSION;
+            const dateEl = document.getElementById('aboutBuildDate');
+            if (dateEl) dateEl.textContent = APP_BUILD_DATE;
+            const modal = document.getElementById('aboutModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeAboutModal() {
+            const modal = document.getElementById('aboutModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         // Non-blocking toast notification
