@@ -40,6 +40,23 @@
             .print-card {
                 box-shadow: none !important;
                 border: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .print-grid {
+                display: block !important;
+                width: 100% !important;
+            }
+            .print-card table {
+                width: 100% !important;
+                border-collapse: collapse;
+            }
+            .print-card thead {
+                display: table-header-group;
+            }
+            .print-card tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
             .print-keep-together {
                 break-inside: avoid;
@@ -133,7 +150,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 sm:gap-4 items-stretch">
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 items-stretch print-grid">
 
             <!-- LEFT COLUMN: Builder / Calculator (Hidden when printing) -->
             <div class="flex flex-col min-w-0 no-print">
@@ -2524,10 +2541,17 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body { font-family: 'Inter', sans-serif; background: #fff; color: #0f172a; margin: 0; padding: 24px; }
+        body { font-family: 'Inter', sans-serif; background: #fff; color: #0f172a; margin: 0; padding: 0; width: 100%; }
         .no-print { display: none !important; }
+        .print-card { width: 100% !important; max-width: 100% !important; box-shadow: none !important; border: none !important; }
+        table { width: 100% !important; border-collapse: collapse; }
+        thead { display: table-header-group; }
+        tr { break-inside: avoid; page-break-inside: avoid; }
+        .print-keep-together { break-inside: avoid; page-break-inside: avoid; }
         @page { size: letter portrait; margin: 0.5in; }
-        @media print { body { padding: 0; } }
+        @media print {
+            html, body { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+        }
     </style>
 </head>
 <body>
