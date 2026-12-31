@@ -580,6 +580,12 @@
                         </div>
                     </div>
 
+                    <!-- Quote Notes -->
+                    <div class="py-3 border-b border-slate-100 -mx-4 sm:-mx-5 px-4 sm:px-5">
+                        <label for="quoteNotes" class="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-1">Notes</label>
+                        <textarea id="quoteNotes" rows="2" placeholder="Add project details, lead time, or special instructions..." class="w-full text-xs text-slate-700 bg-transparent border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 resize-y"></textarea>
+                    </div>
+
                     <!-- Line Items Table -->
                     <div class="overflow-x-auto my-6">
                         <table class="w-full text-left border-collapse">
@@ -2430,6 +2436,7 @@
                         quoteNum: document.getElementById('quoteNum')?.value || '',
                         custName: document.getElementById('custName')?.value || '',
                         custContact: document.getElementById('custContact')?.value || '',
+                        notes: document.getElementById('quoteNotes')?.value || '',
                         items: quoteItems
                     }
                 };
@@ -2512,6 +2519,10 @@
                         }
                         if (typeof data.currentQuote.custContact === 'string') {
                             document.getElementById('custContact').value = data.currentQuote.custContact;
+                        }
+                        if (typeof data.currentQuote.notes === 'string') {
+                            const notesEl = document.getElementById('quoteNotes');
+                            if (notesEl) notesEl.value = data.currentQuote.notes;
                         }
                         if (Array.isArray(data.currentQuote.items)) {
                             quoteItems = data.currentQuote.items;
@@ -2863,7 +2874,20 @@
                     }
                     singleVolumeCuIn = areaSqIn * lenIn;
                 }
-                description = `${matName} ${size.label} × ${lenFt}ft`;
+                const profileLabels = {
+                    round: 'Round Tube / Pipe',
+                    square: 'Square Tube',
+                    rect: 'Rectangular Tube',
+                    round_bar: 'Round Bar',
+                    square_bar: 'Square Bar',
+                    flat_bar: 'Flat Bar',
+                    angle: 'Angle',
+                    channel: 'Channel',
+                    wf_beam: 'Wide Flange Beam',
+                    i_beam: 'I-Beam'
+                };
+                const profileName = profileLabels[shape] || 'Structural';
+                description = `${matName} ${profileName} — ${size.label} × ${lenFt}ft`;
             }
 
             const singleWeight = singleVolumeCuIn * density;
@@ -2985,6 +3009,8 @@
             document.getElementById('custSearchInput').value = '';
             document.getElementById('custName').value = '';
             document.getElementById('custContact').value = '';
+            const notesEl = document.getElementById('quoteNotes');
+            if (notesEl) notesEl.value = '';
             document.getElementById('quoteNum').value = newQuoteNum;
             syncMetadata();
             renderQuoteTable();
